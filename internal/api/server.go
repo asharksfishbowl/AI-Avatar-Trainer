@@ -11,14 +11,14 @@ import (
 
 // Server is the HTTP surface for the avatar trainer control plane.
 type Server struct {
-	Provider providers.AvatarProvider
+	Registry *providers.Registry
 	Personas *persona.Store
 	Mux      *http.ServeMux
 }
 
-// New wires routes.
-func New(p providers.AvatarProvider, store *persona.Store) *Server {
-	s := &Server{Provider: p, Personas: store, Mux: http.NewServeMux()}
+// New wires routes. registry may expose both nuance and native backends.
+func New(registry *providers.Registry, store *persona.Store) *Server {
+	s := &Server{Registry: registry, Personas: store, Mux: http.NewServeMux()}
 	s.Mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.Mux.HandleFunc("GET /v1/provider", s.handleProvider)
 	s.Mux.HandleFunc("GET /v1/personas", s.handleListPersonas)
@@ -29,26 +29,52 @@ func New(p providers.AvatarProvider, store *persona.Store) *Server {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	if err := s.Provider.Healthy(r.Context()); err != nil {
+	if err := s.Registry.Healthy(r.Context()); err != nil {
 		writeErr(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":       true,
-		"provider": s.Provider.Name(),
+		"provider": s.Registry.Default,
+		"available": s.Registry.Names(),
 		"time":     time.Now().UTC(),
 	})
 }
 
 func (s *Server) handleProvider(w http.ResponseWriter, r *http.Request) {
+	available := s.Registry.Names()
+	hasNuance := false
+	hasNative := false
+	for _, name := range available {
+		if name == providers.ProviderNuance {
+			hasNuance = true
+		}
+		if name == providers.ProviderNative {
+			hasNative = true
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"provider": s.Provider.Name(),
+		"provider":  s.Registry.Default,
+		"available": available,
 		"capabilities": map[string]any{
-			"custom_face":   s.Provider.Name() == providers.ProviderNative,
-			"custom_voice":  s.Provider.Name() == providers.ProviderNative,
-			"metahuman":     s.Provider.Name() == providers.ProviderNative,
-			"nuance_live":   s.Provider.Name() == providers.ProviderNuance,
-			"bring_own_llm": true, // Nuance: as a tool; Native: as the cognition core
+			"custom_face":   hasNative,
+			"custom_voice":  hasNative,
+			"metahuman":     hasNative,
+			"nuance_live":   hasNuance,
+			"bring_own_llm": true,
+			"dual_provider": hasNuance && hasNative,
+		},
+		"providers": map[string]any{
+			"nuance": map[string]any{
+				"available": hasNuance,
+				"label":     "Nuance Live",
+				"blurb":     "Stock talking face via Nuance Labs (WebRTC video).",
+			},
+			"native": map[string]any{
+				"available": hasNative,
+				"label":     "Native / MetaHuman",
+				"blurb":     "Own pipeline ticket with ARKit-52 Live Link hints for Unreal.",
+			},
 		},
 	})
 }
@@ -82,7 +108,17 @@ func (s *Server) handleMintSession(w http.ResponseWriter, r *http.Request) {
 			req.Persona = stored
 		}
 	}
-	ticket, err := s.Provider.MintSession(r.Context(), req)
+	if req.Provider == "" {
+		req.Provider = string(s.Registry.Default)
+	}
+	if req.RenderTarget == "" {
+		if req.Provider == string(providers.ProviderNative) {
+			req.RenderTarget = "metahuman"
+		} else {
+			req.RenderTarget = "web_video"
+		}
+	}
+	ticket, err := s.Registry.MintSession(r.Context(), req)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err.Error())
 		return

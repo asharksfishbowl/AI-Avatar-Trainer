@@ -12,7 +12,10 @@ import (
 // Config is process configuration loaded from the environment.
 type Config struct {
 	HTTPAddr string
-	Provider providers.ProviderName
+	// DefaultProvider is used when a session omits provider.
+	DefaultProvider providers.ProviderName
+	// PreferBoth registers native always and nuance when a key is present.
+	PreferBoth bool
 
 	NuanceAPIURL string
 	NuanceAPIKey string
@@ -26,22 +29,43 @@ type Config struct {
 }
 
 // Load reads configuration from environment variables.
+//
+// AVATAR_PROVIDER:
+//   - nuance — default mint path Nuance (requires NUANCE_API_KEY); native still registered
+//   - native — default mint path native; Nuance registered if key present
+//   - both   — register every available backend; default Nuance if keyed else native
 func Load() (Config, error) {
+	raw := strings.ToLower(getenv("AVATAR_PROVIDER", "both"))
 	cfg := Config{
 		HTTPAddr:     getenv("HTTP_ADDR", ":8080"),
-		Provider:     providers.ProviderName(strings.ToLower(getenv("AVATAR_PROVIDER", "nuance"))),
 		NuanceAPIURL: getenv("NUANCE_API_URL", "https://api.nuancelabs.ai"),
-		NuanceAPIKey: os.Getenv("NUANCE_API_KEY"),
+		NuanceAPIKey: strings.TrimSpace(os.Getenv("NUANCE_API_KEY")),
 		NativeLLMURL: os.Getenv("NATIVE_LLM_URL"),
 		NativeTTSURL: os.Getenv("NATIVE_TTS_URL"),
 		NativeSTTURL: os.Getenv("NATIVE_STT_URL"),
 		LiveLinkHost: getenv("METAHUMAN_LIVELINK_HOST", "127.0.0.1"),
 		LiveLinkPort: getenvInt("METAHUMAN_LIVELINK_PORT", 11111),
+		PreferBoth:   true,
 	}
-	switch cfg.Provider {
-	case providers.ProviderNuance, providers.ProviderNative:
+
+	switch raw {
+	case "nuance":
+		cfg.DefaultProvider = providers.ProviderNuance
+	case "native":
+		cfg.DefaultProvider = providers.ProviderNative
+	case "both", "":
+		cfg.PreferBoth = true
+		if cfg.NuanceAPIKey != "" {
+			cfg.DefaultProvider = providers.ProviderNuance
+		} else {
+			cfg.DefaultProvider = providers.ProviderNative
+		}
 	default:
-		return Config{}, fmt.Errorf("config: unknown AVATAR_PROVIDER %q (use nuance|native)", cfg.Provider)
+		return Config{}, fmt.Errorf("config: unknown AVATAR_PROVIDER %q (use nuance|native|both)", raw)
+	}
+
+	if cfg.DefaultProvider == providers.ProviderNuance && cfg.NuanceAPIKey == "" && raw == "nuance" {
+		return Config{}, fmt.Errorf("config: AVATAR_PROVIDER=nuance requires NUANCE_API_KEY (or use both/native)")
 	}
 	return cfg, nil
 }
