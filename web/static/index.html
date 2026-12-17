@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Avatar Trainer</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --fg: #e7ecf1;
+        --muted: #8b9aab;
+        --accent: #3d9cf0;
+      }
+      body {
+        margin: 0;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+        background: radial-gradient(1200px 600px at 10% -10%, #1a2838, var(--bg));
+        color: var(--fg);
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+      }
+      main {
+        max-width: 40rem;
+      }
+      h1 {
+        font-family: "IBM Plex Serif", Georgia, serif;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      code {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>AI Avatar Trainer</h1>
+      <p>
+        Go control plane is up. Wire
+        <code>@nuancelabs/js-sdk</code> here for Nuance Live, or point a native
+        client / Unreal MetaHuman at <code>POST /v1/sessions</code>.
+      </p>
+      <p>Health: <a href="/healthz">/healthz</a> · Provider: <a href="/v1/provider">/v1/provider</a></p>
+    </main>
+  </body>
+</html>
