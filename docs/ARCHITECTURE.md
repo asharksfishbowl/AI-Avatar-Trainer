@@ -32,7 +32,7 @@ Two runtimes share one trainer API:
 
 ## Design goals
 
-1. **Provider switch, not rewrite** — `AVATAR_PROVIDER=nuance|native` selects the backend; persona + curriculum schemas stay the same.
+1. **Provider switch, not rewrite** — the server registry can expose **both** backends; `POST /v1/sessions` takes `provider: nuance|native`. `AVATAR_PROVIDER=both|nuance|native` sets the default. Persona + curriculum schemas stay shared.
 2. **Secrets stay server-side** — Nuance `nk_…` keys never reach browsers; clients only get short-lived `st_…` tickets.
 3. **Training ≠ model weights (for Nuance)** — You cannot fine-tune Nuplex. “Training” here means curated prompts, facts, tools, and eval scenarios. Native path can later add LoRA / preference data on the same curriculum schema.
 4. **MetaHuman is a sink, not a Nuance feature** — Drive MetaHumans only on the native path via ARKit-52 → Live Link.
@@ -60,7 +60,7 @@ docs/                   Research + decisions
 | `GET` | `/healthz` | Liveness + provider |
 | `GET` | `/v1/provider` | Capabilities (custom face, MetaHuman, …) |
 | `GET/POST` | `/v1/personas` | List / upsert persona specs |
-| `POST` | `/v1/sessions` | Mint a client session ticket |
+| `POST` | `/v1/sessions` | Mint a client session ticket (`provider`: `nuance` \| `native`) |
 
 Example mint (Nuance):
 

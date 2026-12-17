@@ -44,6 +44,8 @@ type ToolDef struct {
 type SessionRequest struct {
 	EndUserID string      `json:"end_user_id"`
 	Persona   PersonaSpec `json:"persona"`
+	// Provider selects nuance | native. Empty uses the server default.
+	Provider string `json:"provider,omitempty"`
 	// Rendering target hint: "web_video" | "metahuman" | "both"
 	RenderTarget string `json:"render_target,omitempty"`
 }

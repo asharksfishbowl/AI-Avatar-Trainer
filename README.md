@@ -10,30 +10,38 @@ Architecture + scaffold. Nuance session minting is implemented against the publi
 
 ```bash
 cp .env.example .env
-# For Nuance: set NUANCE_API_KEY=nk_…
-# For local dry-run without Nuance:
-#   AVATAR_PROVIDER=native
+# Optional for live faces: NUANCE_API_KEY=nk_…
+# AVATAR_PROVIDER=both registers native always and Nuance when keyed
 
 make run
+# → http://localhost:8080  (trainer UI)
 # → http://localhost:8080/healthz
 ```
+
+Open the UI and toggle **Nuance Live** vs **Native / MetaHuman** on the session desk.
 
 ```bash
 # List starter persona
 curl -s localhost:8080/v1/personas | jq .
 
-# Mint a session (requires NUANCE_API_KEY when provider=nuance)
+# Mint Nuance (requires NUANCE_API_KEY)
 curl -s -X POST localhost:8080/v1/sessions \
   -H 'content-type: application/json' \
-  -d '{"end_user_id":"dev","persona":{"id":"coach-mira"}}' | jq .
+  -d '{"end_user_id":"dev","provider":"nuance","persona":{"id":"coach-mira"}}' | jq .
+
+# Mint native / MetaHuman ticket
+curl -s -X POST localhost:8080/v1/sessions \
+  -H 'content-type: application/json' \
+  -d '{"end_user_id":"dev","provider":"native","render_target":"metahuman","persona":{"id":"coach-mira"}}' | jq .
 ```
 
 ## Providers
 
-| `AVATAR_PROVIDER` | Use when | MetaHuman |
+| `AVATAR_PROVIDER` | Behavior | MetaHuman |
 |-------------------|----------|-----------|
-| `nuance` (default) | Fastest natural talking face via Nuance Live | No |
-| `native` | Custom face/voice, on-prem, Unreal | Yes (Live Link) |
+| `both` (default) | Native always; Nuance if `NUANCE_API_KEY` set | Yes (native) |
+| `nuance` | Default mint = Nuance (key required); native still registered | Yes (native) |
+| `native` | Default mint = native; Nuance registered if key present | Yes |
 
 See:
 
