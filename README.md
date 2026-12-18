@@ -18,7 +18,13 @@ make run
 # → http://localhost:8080/healthz
 ```
 
-Open the UI and toggle **Nuance Live** vs **Native / MetaHuman** on the session desk.
+Open the UI:
+
+- **Studio** — freeform avatar sessions (Nuance Live or Native / MetaHuman)
+- **Author** — curriculum (facts / style / scenarios / lessons), prompt preview, eval drills
+- **Trainee** — pick a lesson; the avatar both chats **and** delivers the lesson step-by-step (with `advance_lesson` tools)
+
+Curricula fold into every session prompt. Trainee sessions also inject the active lesson step and lesson tools.
 
 ```bash
 # List starter persona

@@ -48,6 +48,10 @@ type SessionRequest struct {
 	Provider string `json:"provider,omitempty"`
 	// Rendering target hint: "web_video" | "metahuman" | "both"
 	RenderTarget string `json:"render_target,omitempty"`
+	// LessonID optionally runs a guided training lesson during the session.
+	LessonID string `json:"lesson_id,omitempty"`
+	// TraineeSessionID links an avatar mint to a live trainee lesson run.
+	TraineeSessionID string `json:"trainee_session_id,omitempty"`
 }
 
 // SessionTicket is handed to the client. For Nuance this is primarily the

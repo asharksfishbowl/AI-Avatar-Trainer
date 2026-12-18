@@ -7,23 +7,41 @@ import (
 
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/persona"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers"
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/training"
 )
 
 // Server is the HTTP surface for the avatar trainer control plane.
 type Server struct {
-	Registry *providers.Registry
-	Personas *persona.Store
-	Mux      *http.ServeMux
+	Registry  *providers.Registry
+	Personas  *persona.Store
+	Curricula *training.Store
+	Trainees  *training.TraineeStore
+	Mux       *http.ServeMux
 }
 
 // New wires routes. registry may expose both nuance and native backends.
-func New(registry *providers.Registry, store *persona.Store) *Server {
-	s := &Server{Registry: registry, Personas: store, Mux: http.NewServeMux()}
+func New(registry *providers.Registry, personas *persona.Store, curricula *training.Store, trainees *training.TraineeStore) *Server {
+	s := &Server{
+		Registry:  registry,
+		Personas:  personas,
+		Curricula: curricula,
+		Trainees:  trainees,
+		Mux:       http.NewServeMux(),
+	}
 	s.Mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.Mux.HandleFunc("GET /v1/provider", s.handleProvider)
 	s.Mux.HandleFunc("GET /v1/personas", s.handleListPersonas)
 	s.Mux.HandleFunc("POST /v1/personas", s.handleUpsertPersona)
+	s.Mux.HandleFunc("GET /v1/personas/{id}/curriculum", s.handleGetCurriculum)
+	s.Mux.HandleFunc("PUT /v1/personas/{id}/curriculum", s.handlePutCurriculum)
+	s.Mux.HandleFunc("GET /v1/personas/{id}/prompt-preview", s.handlePromptPreview)
+	s.Mux.HandleFunc("GET /v1/personas/{id}/lessons", s.handleListLessons)
+	s.Mux.HandleFunc("POST /v1/evals", s.handleEval)
 	s.Mux.HandleFunc("POST /v1/sessions", s.handleMintSession)
+	s.Mux.HandleFunc("POST /v1/trainee/sessions", s.handleStartTrainee)
+	s.Mux.HandleFunc("GET /v1/trainee/sessions/{id}", s.handleGetTrainee)
+	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/advance", s.handleAdvanceTrainee)
+	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/tools", s.handleTraineeTool)
 	s.Mux.Handle("/", http.FileServer(http.Dir("web/static")))
 	return s
 }
@@ -34,10 +52,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":       true,
-		"provider": s.Registry.Default,
+		"ok":        true,
+		"provider":  s.Registry.Default,
 		"available": s.Registry.Names(),
-		"time":     time.Now().UTC(),
+		"time":      time.Now().UTC(),
 	})
 }
 
@@ -63,6 +81,9 @@ func (s *Server) handleProvider(w http.ResponseWriter, r *http.Request) {
 			"nuance_live":   hasNuance,
 			"bring_own_llm": true,
 			"dual_provider": hasNuance && hasNative,
+			"training":      true,
+			"trainee":       true,
+			"lessons":       true,
 		},
 		"providers": map[string]any{
 			"nuance": map[string]any{
@@ -94,7 +115,82 @@ func (s *Server) handleUpsertPersona(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	s.Curricula.SeedIfMissing(saved.ID)
 	writeJSON(w, http.StatusOK, saved)
+}
+
+func (s *Server) handleGetCurriculum(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if _, ok := s.Personas.Get(id); !ok {
+		writeErr(w, http.StatusNotFound, "persona not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, s.Curricula.SeedIfMissing(id))
+}
+
+func (s *Server) handlePutCurriculum(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if _, ok := s.Personas.Get(id); !ok {
+		writeErr(w, http.StatusNotFound, "persona not found")
+		return
+	}
+	var body training.Curriculum
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	body.PersonaID = id
+	saved, err := s.Curricula.Upsert(body)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, saved)
+}
+
+func (s *Server) handlePromptPreview(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	p, ok := s.Personas.Get(id)
+	if !ok {
+		writeErr(w, http.StatusNotFound, "persona not found")
+		return
+	}
+	c := s.Curricula.SeedIfMissing(id)
+	rendered := training.RenderSystemPrompt(p.SystemPrompt, c)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"persona_id":       id,
+		"base_prompt":      p.SystemPrompt,
+		"curriculum":       c,
+		"rendered_prompt":  rendered,
+		"curriculum_version": c.Version,
+	})
+}
+
+func (s *Server) handleEval(w http.ResponseWriter, r *http.Request) {
+	var req training.EvalRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	if req.PersonaID == "" || req.ScenarioID == "" {
+		writeErr(w, http.StatusBadRequest, "persona_id and scenario_id are required")
+		return
+	}
+	if _, ok := s.Personas.Get(req.PersonaID); !ok {
+		writeErr(w, http.StatusNotFound, "persona not found")
+		return
+	}
+	c := s.Curricula.SeedIfMissing(req.PersonaID)
+	result, err := training.Evaluate(c, req.ScenarioID, req.AssistantReply)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	status := http.StatusOK
+	if !result.Passed {
+		status = http.StatusOK // still 200; Passed flag carries the outcome
+	}
+	writeJSON(w, status, result)
 }
 
 func (s *Server) handleMintSession(w http.ResponseWriter, r *http.Request) {
@@ -103,9 +199,44 @@ func (s *Server) handleMintSession(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if req.Persona.ID != "" && req.Persona.SystemPrompt == "" {
+	if req.Persona.ID != "" {
 		if stored, ok := s.Personas.Get(req.Persona.ID); ok {
-			req.Persona = stored
+			if req.Persona.SystemPrompt == "" {
+				req.Persona = stored
+			} else {
+				// Keep client edits but fill identity fields from store when blank.
+				if req.Persona.DisplayName == "" {
+					req.Persona.DisplayName = stored.DisplayName
+				}
+				if req.Persona.NuancePersonaID == "" {
+					req.Persona.NuancePersonaID = stored.NuancePersonaID
+				}
+			}
+		}
+	}
+	// Fold training curriculum (+ optional lesson) into the live system prompt.
+	if req.Persona.ID != "" {
+		c := s.Curricula.SeedIfMissing(req.Persona.ID)
+		req.Persona.SystemPrompt = training.RenderSystemPrompt(req.Persona.SystemPrompt, c)
+		if req.LessonID != "" {
+			if lesson, ok := training.FindLesson(c, req.LessonID); ok {
+				stepIdx := 0
+				if req.TraineeSessionID != "" {
+					if ts, ok := s.Trainees.Get(req.TraineeSessionID); ok {
+						stepIdx = ts.StepIndex
+					}
+				}
+				req.Persona.SystemPrompt = training.RenderLessonPrompt(req.Persona.SystemPrompt, lesson, stepIdx)
+				if len(req.Persona.Tools) == 0 {
+					for _, t := range training.LessonTools() {
+						req.Persona.Tools = append(req.Persona.Tools, providers.ToolDef{
+							Name:        t.Name,
+							Description: t.Description,
+							Parameters:  t.Parameters,
+						})
+					}
+				}
+			}
 		}
 	}
 	if req.Provider == "" {

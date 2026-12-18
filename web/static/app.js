@@ -1,6 +1,8 @@
 // @ts-check
 // Nuance SDK is loaded lazily so the Native / MetaHuman path works offline
- // from that dependency (and headless screenshots don't hang on esm.sh).
+// from that dependency (and headless screenshots don't hang on esm.sh).
+import { initTraining } from "./train.js";
+import { initTrainee } from "./trainee.js";
 
 const els = {
   providerChip: /** @type {HTMLElement} */ (document.querySelector("#provider-chip")),
@@ -186,6 +188,8 @@ function renderPersonaOptions() {
     els.personaSelect.appendChild(opt);
   }
   if (personas.length) fillFormFromSelection();
+  training?.syncPersonaOptions();
+  trainee?.syncPersonas();
 }
 
 async function api(path, options = {}) {
@@ -205,6 +209,11 @@ async function api(path, options = {}) {
   }
   return data;
 }
+
+/** @type {ReturnType<typeof initTraining> | null} */
+let training = null;
+/** @type {ReturnType<typeof initTrainee> | null} */
+let trainee = null;
 
 async function loadProvider() {
   try {
@@ -432,12 +441,34 @@ els.btnSave.addEventListener("click", () => {
 els.btnStart.addEventListener("click", () => void startSession());
 els.btnHang.addEventListener("click", () => void hangUp());
 
+training = initTraining({
+  api,
+  getPersonas: () => personas,
+  getSelectedPersonaId: () => els.personaSelect.value,
+  onPersonaSynced: (id) => {
+    if ([...els.personaSelect.options].some((o) => o.value === id)) {
+      els.personaSelect.value = id;
+      fillFormFromSelection();
+    }
+  },
+  onShowTrainee: () => trainee?.onShow(),
+});
+
+trainee = initTrainee({
+  api,
+  getPersonas: () => personas,
+  getProviderInfo: () => providerInfo,
+  loadNuanceSDK,
+});
+
 await loadProvider();
 await loadPersonas().catch((err) =>
   setStatus(err instanceof Error ? err.message : String(err), "error"),
 );
+trainee?.updateRuntimeUI();
 
-const autostart = new URLSearchParams(location.search).get("autostart");
+const params = new URLSearchParams(location.search);
+const autostart = params.get("autostart");
 if (autostart === "native" || autostart === "nuance") {
   selectProvider(autostart);
   await startSession();
