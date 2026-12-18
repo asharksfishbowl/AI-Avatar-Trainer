@@ -1,0 +1,49 @@
+# Version control
+.git/
+.gitignore
+
+# CI/CD
+.github/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Docs (not needed in image)
+*.md
+docs/
+LICENSE
+
+# Docker meta
+Dockerfile*
+compose.yaml
+compose.*.yaml
+docker-compose*.yml
+.dockerignore
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+**/.npmrc
+*.pem
+*.key
+
+# Local / build artifacts
+bin/
+dist/
+vendor/
+*.exe
+*.test
+*.out
+data/
+*.db
+*.sqlite
+node_modules/
+web/dist/
+
+# OS
+.DS_Store

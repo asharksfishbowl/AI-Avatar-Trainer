@@ -6,7 +6,20 @@ Go control plane for training and running conversational AI avatars — with a f
 
 Architecture + scaffold. Nuance session minting is implemented against the public preview API. Native STT/LLM/TTS and real Live Link encoding are stubs ready to wire.
 
-## Quick start
+## Quick start (Docker)
+
+```bash
+cp .env.example .env
+# Optional for live faces: set NUANCE_API_KEY=nk_… in .env
+
+docker compose up --build
+# → http://127.0.0.1:8080  (trainer UI)
+# → http://127.0.0.1:8080/healthz
+```
+
+Or: `make docker-up` / `make docker-down` / `make docker-logs`.
+
+## Quick start (local Go)
 
 ```bash
 cp .env.example .env
