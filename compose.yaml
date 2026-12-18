@@ -1,0 +1,45 @@
+# Local stack for AI Avatar Trainer.
+# Usage:
+#   cp .env.example .env   # optional: set NUANCE_API_KEY
+#   docker compose up --build
+# UI: http://127.0.0.1:8080
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: ai-avatar-trainer:local
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      HTTP_ADDR: ":8080"
+      AVATAR_PROVIDER: ${AVATAR_PROVIDER:-both}
+      NUANCE_API_URL: ${NUANCE_API_URL:-https://api.nuancelabs.ai}
+      NUANCE_API_KEY: ${NUANCE_API_KEY:-}
+      NATIVE_LLM_URL: ${NATIVE_LLM_URL:-}
+      NATIVE_TTS_URL: ${NATIVE_TTS_URL:-}
+      NATIVE_STT_URL: ${NATIVE_STT_URL:-}
+      METAHUMAN_LIVELINK_HOST: ${METAHUMAN_LIVELINK_HOST:-127.0.0.1}
+      METAHUMAN_LIVELINK_PORT: ${METAHUMAN_LIVELINK_PORT:-11111}
+    restart: unless-stopped
+
+  # Distroless app image has no curl/wget — health sidecar shares the app network.
+  app-health:
+    image: curlimages/curl:8.11.1
+    network_mode: "service:app"
+    entrypoint: ["sleep", "infinity"]
+    depends_on:
+      - app
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    restart: unless-stopped

@@ -13,6 +13,7 @@ import (
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers/native"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers/nuance"
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/training"
 )
 
 func main() {
@@ -27,7 +28,12 @@ func main() {
 	}
 
 	store := persona.NewStore()
-	srv := api.New(registry, store)
+	curricula := training.NewStore()
+	trainees := training.NewTraineeStore()
+	for _, p := range store.List() {
+		curricula.SeedIfMissing(p.ID)
+	}
+	srv := api.New(registry, store, curricula, trainees)
 
 	names := make([]string, 0, len(registry.Names()))
 	for _, n := range registry.Names() {

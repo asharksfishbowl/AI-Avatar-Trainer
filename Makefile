@@ -1,4 +1,4 @@
-.PHONY: run tidy test build
+.PHONY: run tidy test build docker-up docker-down docker-logs
 
 run:
 	go run ./cmd/server
@@ -12,3 +12,12 @@ test:
 build:
 	mkdir -p bin
 	go build -o bin/avatar-trainer ./cmd/server
+
+docker-up:
+	docker compose up --build -d
+
+docker-down:
+	docker compose down
+
+docker-logs:
+	docker compose logs -f app

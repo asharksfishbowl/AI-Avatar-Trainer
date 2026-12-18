@@ -60,7 +60,15 @@ docs/                   Research + decisions
 | `GET` | `/healthz` | Liveness + provider |
 | `GET` | `/v1/provider` | Capabilities (custom face, MetaHuman, …) |
 | `GET/POST` | `/v1/personas` | List / upsert persona specs |
-| `POST` | `/v1/sessions` | Mint a client session ticket (`provider`: `nuance` \| `native`) |
+| `GET/PUT` | `/v1/personas/{id}/curriculum` | Training pack (facts, style, scenarios) |
+| `GET` | `/v1/personas/{id}/prompt-preview` | Base + curriculum → rendered system prompt |
+| `POST` | `/v1/evals` | Score an assistant reply against a scenario |
+| `GET` | `/v1/personas/{id}/lessons` | Lessons the avatar can deliver to trainees |
+| `POST` | `/v1/trainee/sessions` | Start a trainee lesson (mints avatar ticket + lesson state) |
+| `GET` | `/v1/trainee/sessions/{id}` | Lesson progress |
+| `POST` | `/v1/trainee/sessions/{id}/advance` | Manual step advance |
+| `POST` | `/v1/trainee/sessions/{id}/tools` | Avatar tool calls (`advance_lesson`, `lesson_status`) |
+| `POST` | `/v1/sessions` | Mint a client session ticket (`provider`: `nuance` \| `native`); folds curriculum (+ optional lesson) into the prompt |
 
 Example mint (Nuance):
 
