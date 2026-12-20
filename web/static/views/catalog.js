@@ -3,14 +3,6 @@
 import { api, errMsg, fmtDate, h, initials, KIND_LABEL, mount, toast, visibleChapters } from "../lib/dom.js";
 import { app } from "../lib/state.js";
 
-export function savedLearner() {
-  try {
-    return JSON.parse(localStorage.getItem("learner") || "null");
-  } catch {
-    return null;
-  }
-}
-
 export function idLabel() {
   const ind = app.org?.industry;
   if (ind === "law_enforcement") return "Badge number";
@@ -21,16 +13,11 @@ export function idLabel() {
 /** @param {HTMLElement} view */
 export async function renderCatalog(view) {
   const org = app.org;
-  const learner = savedLearner();
-  const [{ courses }, mine] = await Promise.all([
-    api(`/v1/orgs/${org.id}/courses`),
-    learner?.email
-      ? api(`/v1/orgs/${org.id}/enrollments?email=${encodeURIComponent(learner.email)}`).catch(() => ({ enrollments: [] }))
-      : Promise.resolve({ enrollments: [] }),
-  ]);
+  const [{ courses }, mine] = await Promise.all([api(`/v1/orgs/${org.id}/courses`), api("/v1/me/enrollments")]);
 
-  const active = (mine.enrollments || []).filter((/** @type {any} */ e) => e.status === "in_progress");
-  const done = (mine.enrollments || []).filter((/** @type {any} */ e) => e.status === "completed");
+  const ours = (mine.enrollments || []).filter((/** @type {any} */ e) => e.org_id === org.id && !e.preview);
+  const active = ours.filter((/** @type {any} */ e) => e.status === "in_progress");
+  const done = ours.filter((/** @type {any} */ e) => e.status === "completed");
 
   mount(
     view,
@@ -41,16 +28,8 @@ export async function renderCatalog(view) {
         "div",
         null,
         h("h1", null, org.branding?.product_name || org.name),
-        h("p.muted", null, "Self-paced training with an AI instructor. Learn, check your understanding, then practice."),
+        h("p.muted", null, `Welcome back, ${app.me.name.split(" ")[0]}. Learn with an AI instructor, check your understanding, then practice.`),
       ),
-      learner
-        ? h(
-            "div.row",
-            null,
-            h("span.muted.small", null, `Signed in as ${learner.name}`),
-            h("button.btn.sm.ghost", { onclick: () => (localStorage.removeItem("learner"), app.go(location.hash)) }, "Not you?"),
-          )
-        : null,
     ),
     active.length
       ? h(
@@ -67,8 +46,9 @@ export async function renderCatalog(view) {
           "div.card.empty",
           null,
           h("h3", null, "No published courses yet"),
-          h("p", null, "Create one from a template in the course builder."),
-          h("a.btn.primary", { href: `#/o/${org.id}/admin` }, "Open course builder"),
+          app.canAdmin
+            ? [h("p", null, "Create one from a template in the course builder."), h("a.btn.primary", { href: `#/o/${org.id}/admin` }, "Open course builder")]
+            : h("p", null, "Your training administrator hasn't published any courses yet."),
         ),
     done.length
       ? h(
@@ -134,7 +114,6 @@ function enrollmentCard(e) {
 /** @param {HTMLElement} view @param {string} courseId */
 export async function renderCourse(view, courseId) {
   const course = await api(`/v1/courses/${encodeURIComponent(courseId)}`);
-  const learner = savedLearner() || {};
   const tracks = course.tracks || [];
   let track = tracks[0]?.id || "";
   const preview = course.status !== "published";
@@ -149,9 +128,6 @@ export async function renderCourse(view, courseId) {
     );
   drawChapters();
 
-  const name = h("input", { value: learner.name || "", autocomplete: "name", required: true });
-  const email = h("input", { type: "email", value: learner.email || "", autocomplete: "email", required: true });
-  const empId = h("input", { value: learner.employee_id || "" });
   const submit = h("button.btn.primary.big", { type: "submit" }, preview ? "Preview course" : "Start course");
 
   const trackPicker = tracks.length
@@ -189,17 +165,11 @@ export async function renderCourse(view, courseId) {
       onsubmit: async (/** @type {Event} */ e) => {
         e.preventDefault();
         submit.disabled = true;
-        const who = {
-          name: /** @type {HTMLInputElement} */ (name).value.trim(),
-          email: /** @type {HTMLInputElement} */ (email).value.trim(),
-          employee_id: /** @type {HTMLInputElement} */ (empId).value.trim(),
-        };
         try {
           const enr = await api(`/v1/courses/${course.id}/enroll`, {
             method: "POST",
-            body: { learner: who, track, preview },
+            body: { track, preview },
           });
-          localStorage.setItem("learner", JSON.stringify(who));
           app.go(`#/learn/${enr.id}`);
         } catch (err) {
           toast(errMsg(err), "bad");
@@ -209,12 +179,9 @@ export async function renderCourse(view, courseId) {
     },
     h("h3", null, preview ? "Preview this draft" : "Start this course"),
     preview ? h("div.notice.warn", null, "This course is a draft. Learners can't see it until it's published.") : null,
-    h("label.field", null, h("span", null, "Full name"), name),
-    h("label.field", null, h("span", null, "Work email"), email),
-    h("label.field", null, h("span", null, `${idLabel()} (optional)`), empId),
     trackPicker,
     submit,
-    h("p.muted.small", null, "Your progress is saved automatically. Use the same email to pick up where you left off."),
+    h("p.muted.small", null, preview ? "Preview runs are kept out of reports." : `Your progress is saved to your account (${app.me.email}), so you can stop and pick up where you left off.`),
   );
 
   const ins = course.instructor || {};

@@ -1,6 +1,6 @@
 # Local stack for AI Avatar Trainer.
 # Usage:
-#   cp .env.example .env   # optional: set NUANCE_API_KEY
+#   cp .env.example .env   # optional: set NUANCE_API_KEY, POSTGRES_PASSWORD
 #   docker compose up --build
 # UI: http://127.0.0.1:8080
 
@@ -30,8 +30,32 @@ services:
       LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
       UI_THEME: ${UI_THEME:-blue}
       UI_MODE: ${UI_MODE:-light}
+      DATABASE_URL: postgres://trainer:${POSTGRES_PASSWORD:-trainer-local-only}@db:5432/trainer?sslmode=disable
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
     volumes:
+      # Still mounted so existing learning.json data is imported into Postgres once.
       - appdata:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Not published to the host; only the app can reach it.
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trainer
+      POSTGRES_DB: trainer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trainer-local-only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trainer -d trainer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   # Distroless app image has no curl/wget — health sidecar shares the app network.
@@ -54,5 +78,7 @@ services:
     restart: unless-stopped
 
 volumes:
-  # Organizations, courses, enrollments and the audit trail (learning.json).
+  # Users, organizations, courses, enrollments and the audit trail.
+  pgdata:
+  # Legacy JSON store; imported into Postgres on first start.
   appdata:

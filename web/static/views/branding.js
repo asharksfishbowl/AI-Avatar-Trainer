@@ -2,7 +2,6 @@
 /** White-label branding editor with live preview. */
 import { api, bind, errMsg, field, h, mount, toast } from "../lib/dom.js";
 import { app } from "../lib/state.js";
-import { noAuthNotice } from "./admin.js";
 
 const SWATCH = /** @type {Record<string,string>} */ ({
   blue: "#2563eb",
@@ -93,7 +92,6 @@ export function renderBranding(view) {
       h("div", null, h("h1", null, "Branding"), h("p.muted", null, "Make the academy look like your organization. Changes preview instantly.")),
       h("div.row", null, h("button.btn", { onclick: () => (app.applyBranding(saved.branding), app.go(location.hash)) }, "Discard"), h("button.btn.primary", { onclick: save }, "Save branding")),
     ),
-    noAuthNotice(),
     h(
       "div.grid.two",
       { style: { alignItems: "start" } },

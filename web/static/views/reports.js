@@ -2,7 +2,6 @@
 /** Completion reports, CSV export, and per-learner audit trail. */
 import { api, fmtDate, h, modal, mount } from "../lib/dom.js";
 import { app } from "../lib/state.js";
-import { noAuthNotice } from "./admin.js";
 
 /** @param {HTMLElement} view */
 export async function renderReports(view) {
@@ -39,7 +38,7 @@ export async function renderReports(view) {
               h("td", null, fmtDate(r.completed_at), r.certificate_id ? h("div.muted.small", null, r.certificate_id) : null),
             ),
           )
-        : h("tr", null, h("td", { colspan: 6 }, h("div.empty", null, rows.length ? "No matches." : "No learners yet. Share a course link to get started."))),
+        : h("tr", null, h("td", { colspan: 6 }, h("div.empty", null, rows.length ? "No matches." : "No learners yet. Invite people from the People page."))),
     );
   };
   draw();
@@ -54,7 +53,6 @@ export async function renderReports(view) {
       h("div", null, h("h1", null, "Reports"), h("p.muted", null, "Who started, who finished, scores and certificates.")),
       h("a.btn.primary", { href: `/v1/orgs/${org.id}/report.csv`, download: `${org.id}-completions.csv` }, "⬇ Export CSV"),
     ),
-    noAuthNotice(),
     h(
       "div.grid.stats",
       { style: { marginBottom: "22px" } },

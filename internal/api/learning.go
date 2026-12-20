@@ -61,20 +61,44 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 		"brain":      map[string]any{"name": s.Brain.Name(), "llm": s.Brain.HasLLM()},
 		"avatar":     map[string]any{"nuance": hasNuance},
 		"persistent": s.Learning.Persistent(),
+		"storage":    s.Learning.Backend(),
 	})
 }
 
 func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.requireUser(w, r)
+	if !ok {
+		return
+	}
+	if u.Role != learning.RoleAdmin && u.Role != learning.RoleSuperadmin {
+		writeErr(w, http.StatusForbidden, "you don't have permission to do that")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"templates": learning.Templates()})
 }
 
 // ---- Orgs ----
 
 func (s *Server) handleListOrgs(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"orgs": s.Learning.ListOrgs()})
+	u, ok := s.requireUser(w, r)
+	if !ok {
+		return
+	}
+	if u.Role == learning.RoleSuperadmin {
+		writeJSON(w, http.StatusOK, map[string]any{"orgs": s.Learning.ListOrgs()})
+		return
+	}
+	orgs := []*learning.Org{}
+	if org, err := s.Learning.GetOrg(u.OrgID); err == nil {
+		orgs = append(orgs, org)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"orgs": orgs})
 }
 
 func (s *Server) handleGetOrg(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.requireOrg(w, r, r.PathValue("org")); !ok {
+		return
+	}
 	org, err := s.Learning.GetOrg(r.PathValue("org"))
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "organization not found")
@@ -84,6 +108,14 @@ func (s *Server) handleGetOrg(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateOrg(w http.ResponseWriter, r *http.Request) {
+	u, ok := s.requireUser(w, r)
+	if !ok {
+		return
+	}
+	if u.Role != learning.RoleSuperadmin {
+		writeErr(w, http.StatusForbidden, "only platform administrators can create organizations")
+		return
+	}
 	var org learning.Org
 	if !decode(w, r, &org) {
 		return
@@ -100,6 +132,9 @@ func (s *Server) handleCreateOrg(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateOrg(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("org")
+	if _, ok := s.requireOrg(w, r, id, learning.RoleAdmin); !ok {
+		return
+	}
 	if _, err := s.Learning.GetOrg(id); err != nil {
 		writeErr(w, http.StatusNotFound, "organization not found")
 		return
@@ -122,16 +157,23 @@ func (s *Server) handleUpdateOrg(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleListCourses(w http.ResponseWriter, r *http.Request) {
 	orgID := r.PathValue("org")
+	u, ok := s.requireOrg(w, r, orgID)
+	if !ok {
+		return
+	}
 	if _, err := s.Learning.GetOrg(orgID); err != nil {
 		writeErr(w, http.StatusNotFound, "organization not found")
 		return
 	}
-	all := r.URL.Query().Get("all") == "1"
+	all := r.URL.Query().Get("all") == "1" && hasOrgRole(u, orgID, learning.RoleAdmin)
 	writeJSON(w, http.StatusOK, map[string]any{"courses": s.Learning.ListCourses(orgID, !all)})
 }
 
 func (s *Server) handleCreateCourse(w http.ResponseWriter, r *http.Request) {
 	orgID := r.PathValue("org")
+	if _, ok := s.requireOrg(w, r, orgID, learning.RoleAdmin); !ok {
+		return
+	}
 	var body struct {
 		TemplateID string `json:"template_id"`
 		learning.Course
@@ -165,13 +207,20 @@ func (s *Server) handleGetCourse(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "course not found")
 		return
 	}
+	u, ok := s.requireOrg(w, r, c.OrgID)
+	if !ok {
+		return
+	}
+	if c.Status != learning.StatusPublished && !hasOrgRole(u, c.OrgID, learning.RoleAdmin) {
+		writeErr(w, http.StatusNotFound, "course not found")
+		return
+	}
 	writeJSON(w, http.StatusOK, c)
 }
 
 func (s *Server) handleUpdateCourse(w http.ResponseWriter, r *http.Request) {
-	prev, err := s.Learning.GetCourse(r.PathValue("id"))
-	if err != nil {
-		writeErr(w, http.StatusNotFound, "course not found")
+	prev, ok := s.adminCourse(w, r)
+	if !ok {
 		return
 	}
 	var c learning.Course
@@ -190,6 +239,9 @@ func (s *Server) handleUpdateCourse(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDeleteCourse(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.adminCourse(w, r); !ok {
+		return
+	}
 	if err := s.Learning.DeleteCourse(r.PathValue("id")); err != nil {
 		writeErr(w, http.StatusNotFound, "course not found")
 		return
@@ -198,9 +250,8 @@ func (s *Server) handleDeleteCourse(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleDuplicateCourse(w http.ResponseWriter, r *http.Request) {
-	c, err := s.Learning.GetCourse(r.PathValue("id"))
-	if err != nil {
-		writeErr(w, http.StatusNotFound, "course not found")
+	c, ok := s.adminCourse(w, r)
+	if !ok {
 		return
 	}
 	c.ID = ""
@@ -223,30 +274,38 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "course not found")
 		return
 	}
+	u, ok := s.requireOrg(w, r, c.OrgID)
+	if !ok {
+		return
+	}
 	var body struct {
-		Learner learning.Learner `json:"learner"`
-		Track   string           `json:"track"`
-		Preview bool             `json:"preview"`
+		Track   string `json:"track"`
+		Preview bool   `json:"preview"`
 	}
 	if !decode(w, r, &body) {
+		return
+	}
+	isAdmin := hasOrgRole(u, c.OrgID, learning.RoleAdmin)
+	if body.Preview && !isAdmin {
+		writeErr(w, http.StatusForbidden, "only administrators can preview courses")
 		return
 	}
 	if c.Status != learning.StatusPublished && !body.Preview {
 		writeErr(w, http.StatusBadRequest, "this course is not published yet")
 		return
 	}
-	e, err := s.Learning.Enroll(c, body.Learner, body.Track)
+	e, err := s.Learning.Enroll(c, u, body.Track, body.Preview)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
-	}
-	if body.Preview {
-		s.Learning.Note(e.ID, "preview", "", "Started from the course builder preview")
 	}
 	writeJSON(w, http.StatusCreated, e)
 }
 
 func (s *Server) handleListEnrollments(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.requireOrg(w, r, r.PathValue("org"), learning.RoleAdmin, learning.RoleManager); !ok {
+		return
+	}
 	q := r.URL.Query()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"enrollments": s.Learning.ListEnrollments(r.PathValue("org"), q.Get("course_id"), q.Get("email")),
@@ -254,7 +313,7 @@ func (s *Server) handleListEnrollments(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetEnrollment(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, false)
 	if !ok {
 		return
 	}
@@ -262,7 +321,7 @@ func (s *Server) handleGetEnrollment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleOpenChapter(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -281,7 +340,7 @@ func (s *Server) handleOpenChapter(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCompleteLesson(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -294,7 +353,7 @@ func (s *Server) handleCompleteLesson(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAnswer(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -328,7 +387,7 @@ func (s *Server) handleAnswer(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRoleplayReply(w http.ResponseWriter, r *http.Request) {
-	_, c, ok := s.loadEnrollment(w, r)
+	_, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -348,7 +407,7 @@ func (s *Server) handleRoleplayReply(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRoleplaySubmit(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -389,7 +448,7 @@ func (s *Server) handleRoleplaySubmit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -420,7 +479,7 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 // per-learner context goes in the returned opening instructions instead, so
 // Nuance's prompt review only runs once per course/chapter.
 func (s *Server) handleAvatarSession(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, true)
 	if !ok {
 		return
 	}
@@ -484,7 +543,7 @@ func (s *Server) handleAvatarSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCertificate(w http.ResponseWriter, r *http.Request) {
-	e, c, ok := s.loadEnrollment(w, r)
+	e, c, ok := s.loadEnrollment(w, r, false)
 	if !ok {
 		return
 	}
@@ -499,10 +558,16 @@ func (s *Server) handleCertificate(w http.ResponseWriter, r *http.Request) {
 // ---- Reports ----
 
 func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.requireOrg(w, r, r.PathValue("org"), learning.RoleAdmin, learning.RoleManager); !ok {
+		return
+	}
 	writeJSON(w, http.StatusOK, s.Learning.BuildReport(r.PathValue("org")))
 }
 
 func (s *Server) handleReportCSV(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.requireOrg(w, r, r.PathValue("org"), learning.RoleAdmin, learning.RoleManager); !ok {
+		return
+	}
 	orgID := r.PathValue("org")
 	w.Header().Set("Content-Type", "text/csv")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", orgID+"-completions.csv"))
@@ -511,9 +576,28 @@ func (s *Server) handleReportCSV(w http.ResponseWriter, r *http.Request) {
 
 // ---- helpers ----
 
-func (s *Server) loadEnrollment(w http.ResponseWriter, r *http.Request) (*learning.Enrollment, *learning.Course, bool) {
-	e, err := s.Learning.GetEnrollment(r.PathValue("id"))
+// adminCourse loads a course the caller administers.
+func (s *Server) adminCourse(w http.ResponseWriter, r *http.Request) (*learning.Course, bool) {
+	c, err := s.Learning.GetCourse(r.PathValue("id"))
 	if err != nil {
+		writeErr(w, http.StatusNotFound, "course not found")
+		return nil, false
+	}
+	if _, ok := s.requireOrg(w, r, c.OrgID, learning.RoleAdmin); !ok {
+		return nil, false
+	}
+	return c, true
+}
+
+// loadEnrollment returns an enrollment the caller may use. Only the learner
+// may act on it (write); admins and managers in the org may view it.
+func (s *Server) loadEnrollment(w http.ResponseWriter, r *http.Request, write bool) (*learning.Enrollment, *learning.Course, bool) {
+	u, ok := s.requireUser(w, r)
+	if !ok {
+		return nil, nil, false
+	}
+	e, err := s.Learning.GetEnrollment(r.PathValue("id"))
+	if err != nil || !(e.UserID == u.ID || (!write && hasOrgRole(u, e.OrgID, learning.RoleAdmin, learning.RoleManager))) {
 		writeErr(w, http.StatusNotFound, "enrollment not found")
 		return nil, nil, false
 	}

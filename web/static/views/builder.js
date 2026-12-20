@@ -2,8 +2,6 @@
 /** Form-based course editor: details, instructor knowledge, audience tracks, chapters and rubrics. */
 import { api, bind, errMsg, field, h, KIND_LABEL, modal, mount, toast } from "../lib/dom.js";
 import { app } from "../lib/state.js";
-import { savedLearner } from "./catalog.js";
-import { noAuthNotice } from "./admin.js";
 
 /** @param {HTMLElement} view @param {string} courseId */
 export async function renderBuilder(view, courseId) {
@@ -61,9 +59,8 @@ export async function renderBuilder(view, courseId) {
 
   async function preview() {
     if (dirty && !(await save(true))) return;
-    const who = savedLearner() || { name: "Course Preview", email: "preview@example.com" };
     try {
-      const enr = await api(`/v1/courses/${c.id}/enroll`, { method: "POST", body: { learner: who, track: c.tracks[0]?.id || "", preview: true } });
+      const enr = await api(`/v1/courses/${c.id}/enroll`, { method: "POST", body: { track: c.tracks[0]?.id || "", preview: true } });
       app.go(`#/learn/${enr.id}`);
     } catch (err) {
       toast(errMsg(err), "bad");
@@ -444,7 +441,6 @@ export async function renderBuilder(view, courseId) {
         saveBtn,
       ),
     ),
-    noAuthNotice(),
     h("div.stack", null, details, instructor, tracks, chaptersCard),
     h("div.row.end", { style: { marginTop: "18px" } }, h("button.btn.primary", { onclick: () => save() }, "Save changes")),
   );

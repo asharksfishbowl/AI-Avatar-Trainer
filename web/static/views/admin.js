@@ -26,7 +26,6 @@ export async function renderAdmin(view) {
       null,
       h("div", null, h("h1", null, "Course builder"), h("p.muted", null, `Create and edit ${org.name}'s training courses.`)),
     ),
-    noAuthNotice(),
     h(
       "div.card.flat",
       { style: { marginBottom: "24px" } },
@@ -65,14 +64,6 @@ export async function renderAdmin(view) {
         ),
       ),
     ),
-  );
-}
-
-export function noAuthNotice() {
-  return h(
-    "div.notice.warn",
-    { style: { marginBottom: "18px" } },
-    "Admin pages are not password-protected yet. Keep this server on a private network until sign-in is added.",
   );
 }
 

@@ -65,7 +65,11 @@ export async function api(path, opts = {}) {
   } catch {
     data = { error: text };
   }
-  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    // An expired or revoked session anywhere sends the user back to sign in.
+    if (res.status === 401 && !path.startsWith("/v1/auth/")) window.dispatchEvent(new Event("signed-out"));
+    throw Object.assign(new Error(data?.error || `Request failed (${res.status})`), { status: res.status, data });
+  }
   return data;
 }
 
