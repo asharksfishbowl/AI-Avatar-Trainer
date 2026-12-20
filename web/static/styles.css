@@ -100,6 +100,28 @@ p { margin: 0 0 0.8em; }
 .topbar .spacer { flex: 1; }
 .org-switch { display: flex; align-items: center; gap: 8px; }
 .org-switch select { min-width: 180px; }
+.account { position: relative; }
+.avatar-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font: inherit; font-weight: 700;
+}
+.account-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; z-index: 30;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; padding: 6px;
+}
+.account-who { padding: 10px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.account-who .pill { margin-top: 6px; }
+.account-menu a, .account-menu button {
+  text-align: left; padding: 9px 10px; border-radius: 8px; border: none; background: none;
+  color: var(--text); font: inherit; cursor: pointer; text-decoration: none;
+}
+.account-menu a:hover, .account-menu button:hover { background: var(--surface-2); }
+
+/* ---- Sign in ---- */
+.auth-card { max-width: 460px; width: 100%; margin: 40px auto 0; }
+.auth-card .auth-card { margin-top: 0; }
+.people-form { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 
 /* ---- Layout ---- */
 main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }

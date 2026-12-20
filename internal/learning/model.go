@@ -151,7 +151,9 @@ type Enrollment struct {
 	CourseID      string                      `json:"course_id"`
 	CourseTitle   string                      `json:"course_title"`
 	CourseVersion int                         `json:"course_version"`
+	UserID        string                      `json:"user_id,omitempty"`
 	Learner       Learner                     `json:"learner"`
+	Preview       bool                        `json:"preview,omitempty"` // admin test run; excluded from reports
 	Track         string                      `json:"track,omitempty"`
 	Status        string                      `json:"status"` // in_progress | completed
 	Current       string                      `json:"current_chapter_id"`

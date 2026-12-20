@@ -9,6 +9,34 @@ export const app = {
   orgs: [],
   /** @type {any} */
   org: null,
+  /** Signed-in user, or null. @type {any} */
+  me: null,
+
+  /** @param {...string} roles */
+  is(...roles) {
+    return !!this.me && (this.me.role === "superadmin" || roles.includes(this.me.role));
+  },
+  get isSuper() {
+    return this.me?.role === "superadmin";
+  },
+  get canAdmin() {
+    return this.is("admin");
+  },
+  get canReport() {
+    return this.is("admin", "manager");
+  },
+
+  async loadMe() {
+    this.org = null;
+    try {
+      const res = await api("/v1/auth/me");
+      this.me = res.user;
+      return { signedIn: true };
+    } catch (err) {
+      this.me = null;
+      return { signedIn: false, needsSetup: !!(/** @type {any} */ (err).data?.needs_setup) };
+    }
+  },
 
   /** Navigates, re-rendering even when the hash is unchanged. @param {string} hash */
   go(hash) {
@@ -17,8 +45,10 @@ export const app = {
   },
 
   async refreshOrgs() {
-    this.orgs = (await api("/v1/orgs")).orgs || [];
+    this.orgs = this.me ? (await api("/v1/orgs")).orgs || [] : [];
     const select = /** @type {HTMLSelectElement} */ (document.getElementById("org-select"));
+    // Only platform admins work across organizations.
+    select.classList.toggle("hidden", !this.isSuper);
     select.replaceChildren(
       ...this.orgs.map((o) => h("option", { value: o.id }, o.name)),
       h("option", { value: "__new" }, "+ New organization…"),

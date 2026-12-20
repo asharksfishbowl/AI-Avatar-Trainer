@@ -29,8 +29,13 @@ type Config struct {
 
 	// DataDir holds learning.json; empty keeps data in memory only.
 	DataDir string
+	// DatabaseURL selects Postgres; data in DataDir is imported once when it is empty.
+	DatabaseURL string
 	// SeedDemo creates the demo organization and course on first start.
 	SeedDemo bool
+	// Bootstrap admin, created only when there are no accounts yet.
+	BootstrapAdminEmail    string
+	BootstrapAdminPassword string
 
 	AnthropicAPIKey string
 	AnthropicAPIURL string
@@ -59,13 +64,16 @@ func Load() (Config, error) {
 		LiveLinkPort: getenvInt("METAHUMAN_LIVELINK_PORT", 11111),
 		PreferBoth:   true,
 
-		DataDir:         os.Getenv("DATA_DIR"),
-		SeedDemo:        getenv("SEED_DEMO", "true") != "false",
-		AnthropicAPIKey: strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
-		AnthropicAPIURL: getenv("ANTHROPIC_API_URL", "https://api.anthropic.com"),
-		LLMModel:        getenv("LLM_MODEL", "claude-haiku-5-5"),
-		UITheme:         strings.ToLower(getenv("UI_THEME", "blue")),
-		UIMode:          strings.ToLower(getenv("UI_MODE", "light")),
+		DataDir:                os.Getenv("DATA_DIR"),
+		DatabaseURL:            strings.TrimSpace(os.Getenv("DATABASE_URL")),
+		SeedDemo:               getenv("SEED_DEMO", "true") != "false",
+		BootstrapAdminEmail:    strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_EMAIL")),
+		BootstrapAdminPassword: os.Getenv("BOOTSTRAP_ADMIN_PASSWORD"),
+		AnthropicAPIKey:        strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
+		AnthropicAPIURL:        getenv("ANTHROPIC_API_URL", "https://api.anthropic.com"),
+		LLMModel:               getenv("LLM_MODEL", "claude-haiku-5-5"),
+		UITheme:                strings.ToLower(getenv("UI_THEME", "blue")),
+		UIMode:                 strings.ToLower(getenv("UI_MODE", "light")),
 	}
 
 	switch raw {

@@ -26,8 +26,10 @@ type Grade struct {
 	Grader   string            `json:"grader"`
 }
 
-// Enroll starts (or resumes) a learner's run through a published course.
-func (db *DB) Enroll(course *Course, learner Learner, track string) (*Enrollment, error) {
+// Enroll starts (or resumes) a user's run through a course. Preview runs are
+// admin test drives and are kept out of reports.
+func (db *DB) Enroll(course *Course, user *User, track string, preview bool) (*Enrollment, error) {
+	learner := user.Learner()
 	learner.Name = strings.TrimSpace(learner.Name)
 	learner.Email = strings.ToLower(strings.TrimSpace(learner.Email))
 	learner.EmployeeID = strings.TrimSpace(learner.EmployeeID)
@@ -49,8 +51,8 @@ func (db *DB) Enroll(course *Course, learner Learner, track string) (*Enrollment
 		return nil, fmt.Errorf("this course has no chapters yet")
 	}
 
-	for _, e := range db.ListEnrollments(course.OrgID, course.ID, learner.Email) {
-		if e.Status == EnrollmentActive && e.Track == track {
+	for _, e := range db.UserEnrollments(user.ID) {
+		if e.CourseID == course.ID && e.Status == EnrollmentActive && e.Track == track && e.Preview == preview {
 			return e, nil
 		}
 	}
@@ -62,7 +64,9 @@ func (db *DB) Enroll(course *Course, learner Learner, track string) (*Enrollment
 		CourseID:      course.ID,
 		CourseTitle:   course.Title,
 		CourseVersion: course.Version,
+		UserID:        user.ID,
 		Learner:       learner,
+		Preview:       preview,
 		Track:         track,
 		Status:        EnrollmentActive,
 		Current:       chapters[0].ID,

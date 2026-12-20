@@ -59,6 +59,9 @@ func (db *DB) BuildReport(orgID string) Report {
 	}
 	scoreSum := map[string]int{}
 	for _, e := range enrollments {
+		if e.Preview {
+			continue
+		}
 		row := ReportRow{
 			EnrollmentID:  e.ID,
 			CourseID:      e.CourseID,

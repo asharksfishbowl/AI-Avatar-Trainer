@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/brain"
@@ -22,6 +23,9 @@ type Server struct {
 	Brain     *brain.Brain
 	UI        UIConfig
 	Mux       *http.ServeMux
+
+	setupMu sync.Mutex
+	logins  *limiter
 }
 
 // Options holds the course platform dependencies.
@@ -42,28 +46,25 @@ func New(registry *providers.Registry, personas *persona.Store, curricula *train
 		Brain:     opts.Brain,
 		UI:        opts.UI,
 		Mux:       http.NewServeMux(),
+		logins:    &limiter{failures: map[string][]time.Time{}},
 	}
+	s.registerAuth()
 	s.registerLearning()
 	s.Mux.HandleFunc("GET /healthz", s.handleHealth)
-	s.Mux.HandleFunc("GET /v1/provider", s.handleProvider)
-	s.Mux.HandleFunc("GET /v1/personas", s.handleListPersonas)
-	s.Mux.HandleFunc("POST /v1/personas", s.handleUpsertPersona)
-	s.Mux.HandleFunc("GET /v1/personas/{id}/curriculum", s.handleGetCurriculum)
-	s.Mux.HandleFunc("PUT /v1/personas/{id}/curriculum", s.handlePutCurriculum)
-	s.Mux.HandleFunc("GET /v1/personas/{id}/prompt-preview", s.handlePromptPreview)
-	s.Mux.HandleFunc("GET /v1/personas/{id}/lessons", s.handleListLessons)
-	s.Mux.HandleFunc("POST /v1/evals", s.handleEval)
-	s.Mux.HandleFunc("POST /v1/sessions", s.handleMintSession)
-	s.Mux.HandleFunc("POST /v1/trainee/sessions", s.handleStartTrainee)
-	s.Mux.HandleFunc("GET /v1/trainee/sessions/{id}", s.handleGetTrainee)
-	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/advance", s.handleAdvanceTrainee)
-	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/tools", s.handleTraineeTool)
-	static := http.FileServer(http.Dir("web/static"))
-	s.Mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Revalidate so browsers pick up new UI modules after an upgrade.
-		w.Header().Set("Cache-Control", "no-cache")
-		static.ServeHTTP(w, r)
-	}))
+	s.Mux.HandleFunc("GET /v1/provider", s.superadminOnly(s.handleProvider))
+	s.Mux.HandleFunc("GET /v1/personas", s.superadminOnly(s.handleListPersonas))
+	s.Mux.HandleFunc("POST /v1/personas", s.superadminOnly(s.handleUpsertPersona))
+	s.Mux.HandleFunc("GET /v1/personas/{id}/curriculum", s.superadminOnly(s.handleGetCurriculum))
+	s.Mux.HandleFunc("PUT /v1/personas/{id}/curriculum", s.superadminOnly(s.handlePutCurriculum))
+	s.Mux.HandleFunc("GET /v1/personas/{id}/prompt-preview", s.superadminOnly(s.handlePromptPreview))
+	s.Mux.HandleFunc("GET /v1/personas/{id}/lessons", s.superadminOnly(s.handleListLessons))
+	s.Mux.HandleFunc("POST /v1/evals", s.superadminOnly(s.handleEval))
+	s.Mux.HandleFunc("POST /v1/sessions", s.superadminOnly(s.handleMintSession))
+	s.Mux.HandleFunc("POST /v1/trainee/sessions", s.superadminOnly(s.handleStartTrainee))
+	s.Mux.HandleFunc("GET /v1/trainee/sessions/{id}", s.superadminOnly(s.handleGetTrainee))
+	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/advance", s.superadminOnly(s.handleAdvanceTrainee))
+	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/tools", s.superadminOnly(s.handleTraineeTool))
+	s.registerStatic("web/static")
 	return s
 }
 

@@ -35,12 +35,29 @@ func main() {
 	for _, p := range store.List() {
 		curricula.SeedIfMissing(p.ID)
 	}
-	db, err := learning.Open(cfg.DataDir)
+	var db *learning.DB
+	if cfg.DatabaseURL != "" {
+		db, err = learning.OpenPostgres(cfg.DatabaseURL, cfg.DataDir)
+	} else {
+		db, err = learning.Open(cfg.DataDir)
+	}
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer db.Close()
+	log.Printf("storage: %s", db.Backend())
 	if !db.Persistent() {
-		log.Printf("DATA_DIR not set — courses and progress are kept in memory only")
+		log.Printf("DATA_DIR and DATABASE_URL not set — courses and progress are kept in memory only")
+	}
+	if db.CountUsers() == 0 {
+		if cfg.BootstrapAdminEmail != "" && cfg.BootstrapAdminPassword != "" {
+			if _, _, err := db.CreateUser(learning.User{Name: "Platform admin", Email: cfg.BootstrapAdminEmail, Role: learning.RoleSuperadmin}, cfg.BootstrapAdminPassword); err != nil {
+				log.Fatalf("bootstrap admin: %v", err)
+			}
+			log.Printf("created platform admin %s", cfg.BootstrapAdminEmail)
+		} else {
+			log.Printf("no accounts yet — open the app to create the first administrator")
+		}
 	}
 	ui := learning.NormalizeBranding(learning.Branding{Theme: cfg.UITheme, Mode: cfg.UIMode}, "Training Academy", "blue", "light")
 	if cfg.SeedDemo {
@@ -70,7 +87,7 @@ func main() {
 		registry.Default,
 		strings.Join(names, ","),
 	)
-	if err := http.ListenAndServe(cfg.HTTPAddr, srv.Mux); err != nil {
+	if err := http.ListenAndServe(cfg.HTTPAddr, srv.Handler()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

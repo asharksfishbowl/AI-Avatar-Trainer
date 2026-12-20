@@ -5,6 +5,7 @@ FROM golang:1.22.12-alpine AS build
 WORKDIR /src
 
 RUN --mount=type=bind,source=go.mod,target=go.mod \
+    --mount=type=bind,source=go.sum,target=go.sum \
     --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
