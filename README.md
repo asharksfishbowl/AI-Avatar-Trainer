@@ -31,6 +31,10 @@ A **Demo Organization** with the *De-escalation and Difficult Conversations* cou
 
 Or: `make docker-up` / `make docker-down` / `make docker-logs`. Course data lives in the `appdata` volume; `docker compose down -v` erases it.
 
+## Azure
+
+`az login`, then `./scripts/azure-up.sh` (or `make azure-up`). That creates Container Apps + PostgreSQL Flexible Server. See [docs/AZURE.md](docs/AZURE.md).
+
 ## Quick start (local Go)
 
 ```bash
@@ -84,6 +88,7 @@ Pre-render lecture chapters with MetaHuman and paste the video URL into a lesson
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design
 - [docs/NUANCE_LABS.md](docs/NUANCE_LABS.md) — Nuance research and limits
 - [docs/METAHUMAN.md](docs/METAHUMAN.md) — MetaHuman path
+- [docs/AZURE.md](docs/AZURE.md) — Container Apps + Postgres deploy
 
 ## Layout
 
