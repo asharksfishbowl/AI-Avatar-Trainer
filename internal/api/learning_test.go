@@ -83,6 +83,9 @@ func TestCorporateLearnerCompletesCourse(t *testing.T) {
 	if weak["attempt"].(map[string]any)["passed"] == true {
 		t.Fatal("weak answer should not pass")
 	}
+	if score := weak["attempt"].(map[string]any)["score"].(float64); score > 0 {
+		t.Fatalf("telling someone to calm down should earn no credit, got %v", score)
+	}
 	good := call(t, s, "POST", base+"/chapters/first-thirty-seconds/answer", map[string]any{
 		"answer": "I'd take a breath and keep a low voice. I'd say it sounds like you're frustrated nobody listened, then ask them to tell me what happened.",
 	}, 200)

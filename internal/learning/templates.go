@@ -212,7 +212,7 @@ func deEscalationCourse() Course {
 				Question:    "Someone raises their voice at you and says: \"This is ridiculous. Nobody here ever listens!\" Describe what you would do and say in the first 30 seconds.",
 				IdealAnswer: "Take a breath and keep my voice low and slow. Acknowledge the emotion: \"It sounds like you're really frustrated, and you feel like nobody has listened.\" Then invite them to explain: \"Help me understand what happened.\" Avoid telling them to calm down or quoting policy.",
 				Rubric: []Criterion{
-					{ID: "center", Label: "Centers themselves first", Description: "Mentions slowing down, breathing, a calm or lower voice, or giving space.", Keywords: []string{"breath", "calm", "slow", "lower my voice", "low voice", "steady", "space", "relax", "tone", "pause"}, Weight: 1},
+					{ID: "center", Label: "Centers themselves first", Description: "Mentions slowing down, breathing, a calm or lower voice, or giving space.", Keywords: []string{"breath", "stay calm", "calm myself", "calm voice", "calm tone", "slow", "lower my voice", "low voice", "steady", "space", "relax", "tone", "pause"}, Weight: 1},
 					acknowledge,
 					openQuestions,
 					avoidPressure,
