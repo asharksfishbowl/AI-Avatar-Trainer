@@ -96,3 +96,14 @@ curl -s -X POST localhost:8080/v1/sessions \
 - Cloning arbitrary real people (blocked by Nuance policy; ethically/legal landmine on native too).
 - Retraining Nuance’s audiovisual model.
 - Shipping a full Unreal plugin in this repo’s first PR (interface + docs only).
+
+## Course platform layer
+
+On top of the avatar providers sits a multi-tenant course platform:
+
+- `internal/learning` — organizations (with branding), courses (lesson / checkpoint / role-play chapters, audience tracks, instructor knowledge), enrollments with in-order gating, certificates, reports. Stored as `learning.json` in `DATA_DIR` (a Docker volume); the store sits behind a small `DB` type so it can move to Postgres.
+- `internal/brain` — grading, instructor Q&A and role-play replies. Uses Claude when `ANTHROPIC_API_KEY` is set, and falls back to a deterministic keyword rubric otherwise (also used if the model call fails). Scores are always the weighted share of rubric criteria met.
+- `internal/api/learning.go` — HTTP surface. `POST /v1/enrollments/{id}/avatar` mints a Nuance session for the instructor or a role-play character using a prompt that is identical for every learner; per-learner and per-chapter context is sent at runtime so Nuance's prompt review does not re-run.
+- `web/static` — hash-routed UI. Lecture chapters are narrated slides or a pre-recorded video URL; the live avatar is used only for interactive parts.
+
+Not yet built: authentication and roles, Postgres, real-time MetaHuman streaming.

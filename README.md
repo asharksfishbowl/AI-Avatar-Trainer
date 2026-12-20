@@ -1,82 +1,107 @@
 # AI Avatar Trainer
 
-Go control plane for training and running conversational AI avatars — with a first-class option to **integrate [Nuance Labs](https://docs.nuancelabs.ai/) Nuance Live**, or run an **own-stack pipeline** that can drive **Unreal MetaHumans**.
+A white-label platform for **on-demand, self-paced training classes** taught by an AI instructor — built for law enforcement, law firms and corporate teams, and versatile enough for any organization to build its own courses.
+
+A course is a sequence of chapters:
+
+1. **Lessons** — narrated slides (or a pre-recorded video, e.g. a MetaHuman render) with captions and key points.
+2. **Checkpoints** — a question answered by typing or speaking, graded against a rubric with specific feedback.
+3. **Role-plays** — practice a hard conversation with an AI character, in text/voice or on live video.
+4. **Certificate** — printable, with a unique ID and audit trail.
+
+Learners can **ask the instructor** at any time (answers come only from the course material), or switch on a **live video instructor** that teaches and takes spoken questions.
 
 ## Status
 
-Architecture + scaffold. Nuance session minting is implemented against the public preview API. Native STT/LLM/TTS and real Live Link encoding are stubs ready to wire.
+Working end to end: multi-organization branding, course builder, learner player, grading, certificates, reports and CSV export. Data is stored in a JSON file on a Docker volume (Postgres is the planned next step).
+
+**There is no sign-in yet.** Admin pages (builder, branding, reports) are open to anyone who can reach the server, so keep it on a private network for now.
 
 ## Quick start (Docker)
 
 ```bash
 cp .env.example .env
-# Optional for live faces: set NUANCE_API_KEY=nk_… in .env
+# Optional: NUANCE_API_KEY (live video avatar), ANTHROPIC_API_KEY (Claude grading)
 
 docker compose up --build
-# → http://127.0.0.1:8080  (trainer UI)
-# → http://127.0.0.1:8080/healthz
+# → http://127.0.0.1:8080
 ```
 
-Or: `make docker-up` / `make docker-down` / `make docker-logs`.
+A **Demo Organization** with the *De-escalation and Difficult Conversations* course is created on first start. Use the organization menu in the header to create your own.
+
+Or: `make docker-up` / `make docker-down` / `make docker-logs`. Course data lives in the `appdata` volume; `docker compose down -v` erases it.
 
 ## Quick start (local Go)
 
 ```bash
 cp .env.example .env
-# Optional for live faces: NUANCE_API_KEY=nk_…
-# AVATAR_PROVIDER=both registers native always and Nuance when keyed
-
-make run
-# → http://localhost:8080  (trainer UI)
-# → http://localhost:8080/healthz
+make run   # in-memory data unless DATA_DIR is set
 ```
 
-Open the UI:
+## What you can do
 
-- **Studio** — freeform avatar sessions (Nuance Live or Native / MetaHuman)
-- **Author** — curriculum (facts / style / scenarios / lessons), prompt preview, eval drills
-- **Trainee** — pick a lesson; the avatar both chats **and** delivers the lesson step-by-step (with `advance_lesson` tools)
+| Area | Where |
+|------|-------|
+| Take a course | **Courses** → pick a course → choose your workplace track |
+| Build or edit courses | **Course builder** (start from a template or blank) |
+| Brand it | **Branding**: name, logo, theme, custom accent color, light/dark |
+| See results | **Reports**: completions, scores, CSV export, per-learner audit trail |
 
-Curricula fold into every session prompt. Trainee sessions also inject the active lesson step and lesson tools.
+Tracks let one course serve several audiences; chapters can be limited to certain tracks (the starter course has different role-plays for police, law firms and corporate).
+
+## AI engines
+
+| Feature | Without keys | With keys |
+|---------|--------------|-----------|
+| Grading, Q&A, text role-play | Offline keyword rubric and scripted character | Claude (`ANTHROPIC_API_KEY`, default model `claude-haiku-5-5`) |
+| Live video instructor / role-play | Not available | Nuance Live (`NUANCE_API_KEY`) |
+| Narration and voice input | Browser speech (voice input needs Chrome or Edge) | same |
+
+Rubric scores are always the weighted share of criteria met, so grades stay explainable. Keys stay on the server and are never sent to the browser.
+
+Nuance limits to know about: one live conversation at a time until $10 has been spent, 60 minutes per conversation, $0.10 per minute, and a stock "mira" face only. Prompts are kept the same for every learner (learner details are sent at runtime) so Nuance's prompt review is not re-triggered.
+
+## Configuration
+
+See [.env.example](.env.example). Key settings: `UI_THEME` (default `blue`), `UI_MODE`, `DATA_DIR`, `SEED_DEMO`, `NUANCE_API_KEY`, `ANTHROPIC_API_KEY`, `LLM_MODEL`.
+
+## API
 
 ```bash
-# List starter persona
-curl -s localhost:8080/v1/personas | jq .
-
-# Mint Nuance (requires NUANCE_API_KEY)
-curl -s -X POST localhost:8080/v1/sessions \
-  -H 'content-type: application/json' \
-  -d '{"end_user_id":"dev","provider":"nuance","persona":{"id":"coach-mira"}}' | jq .
-
-# Mint native / MetaHuman ticket
-curl -s -X POST localhost:8080/v1/sessions \
-  -H 'content-type: application/json' \
-  -d '{"end_user_id":"dev","provider":"native","render_target":"metahuman","persona":{"id":"coach-mira"}}' | jq .
+curl -s localhost:8080/v1/config | jq .
+curl -s localhost:8080/v1/orgs/demo/courses | jq '.courses[].title'
+curl -s localhost:8080/v1/orgs/demo/report.csv
 ```
 
-## Providers
+Main routes: `/v1/orgs`, `/v1/orgs/{org}/courses`, `/v1/courses/{id}`, `/v1/courses/{id}/enroll`, `/v1/enrollments/{id}` (plus chapter, ask, avatar and certificate actions), `/v1/orgs/{org}/report`. The original persona/session routes (`/v1/personas`, `/v1/sessions`, …) are still available for MetaHuman and custom integrations.
 
-| `AVATAR_PROVIDER` | Behavior | MetaHuman |
-|-------------------|----------|-----------|
-| `both` (default) | Native always; Nuance if `NUANCE_API_KEY` set | Yes (native) |
-| `nuance` | Default mint = Nuance (key required); native still registered | Yes (native) |
-| `native` | Default mint = native; Nuance registered if key present | Yes |
+## MetaHuman
 
-See:
+Pre-render lecture chapters with MetaHuman and paste the video URL into a lesson. Real-time MetaHuman (Pixel Streaming or Live Link) remains an optional later path via the `native` provider; see [docs/METAHUMAN.md](docs/METAHUMAN.md).
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design  
-- [docs/NUANCE_LABS.md](docs/NUANCE_LABS.md) — Nuance research & limits  
-- [docs/METAHUMAN.md](docs/METAHUMAN.md) — MetaHuman path  
+## More
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design
+- [docs/NUANCE_LABS.md](docs/NUANCE_LABS.md) — Nuance research and limits
+- [docs/METAHUMAN.md](docs/METAHUMAN.md) — MetaHuman path
 
 ## Layout
 
 ```
-cmd/server/                 Go HTTP server
-internal/providers/         nuance | native | metahuman
-internal/persona/           persona registry
-internal/training/          curriculum → prompts
-docs/                       architecture + research
-web/static/                 placeholder playground
+cmd/server/            HTTP server and wiring
+internal/learning/     orgs, courses, enrollments, progress, reports, templates, JSON store
+internal/brain/        Claude client + offline rubric (grading, Q&A, role-play)
+internal/api/          HTTP handlers
+internal/providers/    nuance | native | metahuman avatar backends
+web/static/            UI (app.js, views/, lib/, styles.css)
+```
+
+## Tests
+
+Go is not required on the host:
+
+```bash
+docker run --rm -v "$PWD":/src -w /src golang:1.22.12-alpine go test ./...
 ```
 
 ## License
