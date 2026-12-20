@@ -23,6 +23,15 @@ services:
       NATIVE_STT_URL: ${NATIVE_STT_URL:-}
       METAHUMAN_LIVELINK_HOST: ${METAHUMAN_LIVELINK_HOST:-127.0.0.1}
       METAHUMAN_LIVELINK_PORT: ${METAHUMAN_LIVELINK_PORT:-11111}
+      DATA_DIR: /data
+      SEED_DEMO: ${SEED_DEMO:-true}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_API_URL: ${ANTHROPIC_API_URL:-https://api.anthropic.com}
+      LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+      UI_THEME: ${UI_THEME:-blue}
+      UI_MODE: ${UI_MODE:-light}
+    volumes:
+      - appdata:/data
     restart: unless-stopped
 
   # Distroless app image has no curl/wget — health sidecar shares the app network.
@@ -43,3 +52,7 @@ services:
         limits:
           memory: 32M
     restart: unless-stopped
+
+volumes:
+  # Organizations, courses, enrollments and the audit trail (learning.json).
+  appdata:

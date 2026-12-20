@@ -84,19 +84,19 @@ type personality struct {
 }
 
 type interfaceSetup struct {
-	Delegation   *delegation   `json:"delegation,omitempty"`
+	Delegation   *delegation     `json:"delegation,omitempty"`
 	RuntimeTools map[string]bool `json:"runtime_tools,omitempty"`
 }
 
 type delegation struct {
-	Type      string             `json:"type"`
+	Type      string               `json:"type"`
 	Responses *responsesDelegation `json:"responses,omitempty"`
 }
 
 type responsesDelegation struct {
-	Model        string              `json:"model"`
-	Instructions string              `json:"instructions,omitempty"`
-	Tools        []map[string]any    `json:"tools,omitempty"`
+	Model        string           `json:"model"`
+	Instructions string           `json:"instructions,omitempty"`
+	Tools        []map[string]any `json:"tools,omitempty"`
 }
 
 type sessionTokenResponse struct {
@@ -177,11 +177,11 @@ func (c *Client) MintSession(ctx context.Context, req providers.SessionRequest) 
 		ExpiresAt: out.ExpiresAt,
 		Warnings:  out.Warnings,
 		ClientHints: map[string]string{
-			"sdk":          "@nuancelabs/js-sdk",
-			"docs":         "https://docs.nuancelabs.ai/quickstart",
-			"media_plane":  "nuance_webrtc",
-			"custom_face":  "false",
-			"own_voice":    "false",
+			"sdk":         "@nuancelabs/js-sdk",
+			"docs":        "https://docs.nuancelabs.ai/quickstart",
+			"media_plane": "nuance_webrtc",
+			"custom_face": "false",
+			"own_voice":   "false",
 		},
 	}, nil
 }

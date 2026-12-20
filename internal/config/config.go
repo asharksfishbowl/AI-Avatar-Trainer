@@ -26,6 +26,18 @@ type Config struct {
 
 	LiveLinkHost string
 	LiveLinkPort int
+
+	// DataDir holds learning.json; empty keeps data in memory only.
+	DataDir string
+	// SeedDemo creates the demo organization and course on first start.
+	SeedDemo bool
+
+	AnthropicAPIKey string
+	AnthropicAPIURL string
+	LLMModel        string
+
+	UITheme string
+	UIMode  string
 }
 
 // Load reads configuration from environment variables.
@@ -46,6 +58,14 @@ func Load() (Config, error) {
 		LiveLinkHost: getenv("METAHUMAN_LIVELINK_HOST", "127.0.0.1"),
 		LiveLinkPort: getenvInt("METAHUMAN_LIVELINK_PORT", 11111),
 		PreferBoth:   true,
+
+		DataDir:         os.Getenv("DATA_DIR"),
+		SeedDemo:        getenv("SEED_DEMO", "true") != "false",
+		AnthropicAPIKey: strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
+		AnthropicAPIURL: getenv("ANTHROPIC_API_URL", "https://api.anthropic.com"),
+		LLMModel:        getenv("LLM_MODEL", "claude-haiku-5-5"),
+		UITheme:         strings.ToLower(getenv("UI_THEME", "blue")),
+		UIMode:          strings.ToLower(getenv("UI_MODE", "light")),
 	}
 
 	switch raw {

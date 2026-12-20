@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/brain"
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/learning"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/persona"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/training"
@@ -16,18 +18,32 @@ type Server struct {
 	Personas  *persona.Store
 	Curricula *training.Store
 	Trainees  *training.TraineeStore
+	Learning  *learning.DB
+	Brain     *brain.Brain
+	UI        UIConfig
 	Mux       *http.ServeMux
 }
 
+// Options holds the course platform dependencies.
+type Options struct {
+	Learning *learning.DB
+	Brain    *brain.Brain
+	UI       UIConfig
+}
+
 // New wires routes. registry may expose both nuance and native backends.
-func New(registry *providers.Registry, personas *persona.Store, curricula *training.Store, trainees *training.TraineeStore) *Server {
+func New(registry *providers.Registry, personas *persona.Store, curricula *training.Store, trainees *training.TraineeStore, opts Options) *Server {
 	s := &Server{
 		Registry:  registry,
 		Personas:  personas,
 		Curricula: curricula,
 		Trainees:  trainees,
+		Learning:  opts.Learning,
+		Brain:     opts.Brain,
+		UI:        opts.UI,
 		Mux:       http.NewServeMux(),
 	}
+	s.registerLearning()
 	s.Mux.HandleFunc("GET /healthz", s.handleHealth)
 	s.Mux.HandleFunc("GET /v1/provider", s.handleProvider)
 	s.Mux.HandleFunc("GET /v1/personas", s.handleListPersonas)
@@ -42,7 +58,12 @@ func New(registry *providers.Registry, personas *persona.Store, curricula *train
 	s.Mux.HandleFunc("GET /v1/trainee/sessions/{id}", s.handleGetTrainee)
 	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/advance", s.handleAdvanceTrainee)
 	s.Mux.HandleFunc("POST /v1/trainee/sessions/{id}/tools", s.handleTraineeTool)
-	s.Mux.Handle("/", http.FileServer(http.Dir("web/static")))
+	static := http.FileServer(http.Dir("web/static"))
+	s.Mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Revalidate so browsers pick up new UI modules after an upgrade.
+		w.Header().Set("Cache-Control", "no-cache")
+		static.ServeHTTP(w, r)
+	}))
 	return s
 }
 
@@ -158,10 +179,10 @@ func (s *Server) handlePromptPreview(w http.ResponseWriter, r *http.Request) {
 	c := s.Curricula.SeedIfMissing(id)
 	rendered := training.RenderSystemPrompt(p.SystemPrompt, c)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"persona_id":       id,
-		"base_prompt":      p.SystemPrompt,
-		"curriculum":       c,
-		"rendered_prompt":  rendered,
+		"persona_id":         id,
+		"base_prompt":        p.SystemPrompt,
+		"curriculum":         c,
+		"rendered_prompt":    rendered,
 		"curriculum_version": c.Version,
 	})
 }

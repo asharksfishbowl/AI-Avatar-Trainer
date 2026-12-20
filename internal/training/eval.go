@@ -15,10 +15,10 @@ type EvalRequest struct {
 
 // Check is one must_mention / must_avoid outcome.
 type Check struct {
-	Kind    string `json:"kind"` // mention | avoid
-	Term    string `json:"term"`
-	Passed  bool   `json:"passed"`
-	Detail  string `json:"detail,omitempty"`
+	Kind   string `json:"kind"` // mention | avoid
+	Term   string `json:"term"`
+	Passed bool   `json:"passed"`
+	Detail string `json:"detail,omitempty"`
 }
 
 // EvalResult is the scored outcome of one training drill.

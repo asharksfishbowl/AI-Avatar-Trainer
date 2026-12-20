@@ -20,9 +20,9 @@ const (
 // Nuance maps this onto personality + interface_setup on session-token mint.
 // Native maps it onto prompt / voice / face assets in our own pipeline.
 type PersonaSpec struct {
-	ID           string            `json:"id"`
-	DisplayName  string            `json:"display_name"`
-	SystemPrompt string            `json:"system_prompt"`
+	ID           string `json:"id"`
+	DisplayName  string `json:"display_name"`
+	SystemPrompt string `json:"system_prompt"`
 	// Nuance persona_id (e.g. "mira"). Ignored by native unless bridged.
 	NuancePersonaID string `json:"nuance_persona_id,omitempty"`
 	// Expressiveness 0–2 for Nuance Live; optional elsewhere.
@@ -57,12 +57,12 @@ type SessionRequest struct {
 // SessionTicket is handed to the client. For Nuance this is primarily the
 // short-lived st_… token; for native it may include LiveKit / Live Link info.
 type SessionTicket struct {
-	Provider   ProviderName `json:"provider"`
-	SessionID  string       `json:"session_id"`
-	Token      string       `json:"token,omitempty"`
-	ExpiresAt  time.Time    `json:"expires_at,omitempty"`
+	Provider    ProviderName      `json:"provider"`
+	SessionID   string            `json:"session_id"`
+	Token       string            `json:"token,omitempty"`
+	ExpiresAt   time.Time         `json:"expires_at,omitempty"`
 	ClientHints map[string]string `json:"client_hints,omitempty"`
-	Warnings   []string     `json:"warnings,omitempty"`
+	Warnings    []string          `json:"warnings,omitempty"`
 }
 
 // AvatarProvider is the only interface the HTTP API depends on.

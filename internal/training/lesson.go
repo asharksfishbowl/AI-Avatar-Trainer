@@ -19,9 +19,9 @@ type Lesson struct {
 type LessonStep struct {
 	ID            string   `json:"id"`
 	Title         string   `json:"title"`
-	CoachScript   string   `json:"coach_script"`             // what to teach / say
-	AskTrainee    string   `json:"ask_trainee,omitempty"`    // question to ask after teaching
-	SuccessHints  []string `json:"success_hints,omitempty"`  // soft signals the trainee got it
+	CoachScript   string   `json:"coach_script"`              // what to teach / say
+	AskTrainee    string   `json:"ask_trainee,omitempty"`     // question to ask after teaching
+	SuccessHints  []string `json:"success_hints,omitempty"`   // soft signals the trainee got it
 	AllowChitChat bool     `json:"allow_chit_chat,omitempty"` // answer off-topic briefly, then return
 }
 
@@ -116,11 +116,11 @@ func DefaultLessons() []Lesson {
 			DurationMin: 10,
 			Steps: []LessonStep{
 				{
-					ID:           "warm-up",
-					Title:        "Warm-up",
-					CoachScript:  "Welcome them. Confirm this is a short coaching lesson, not a medical consult. Ask what area feels most stuck: sleep, steps, or protein.",
-					AskTrainee:   "Which of those three do you want to focus on today?",
-					SuccessHints: []string{"names sleep", "names steps", "names protein", "picks a focus"},
+					ID:            "warm-up",
+					Title:         "Warm-up",
+					CoachScript:   "Welcome them. Confirm this is a short coaching lesson, not a medical consult. Ask what area feels most stuck: sleep, steps, or protein.",
+					AskTrainee:    "Which of those three do you want to focus on today?",
+					SuccessHints:  []string{"names sleep", "names steps", "names protein", "picks a focus"},
 					AllowChitChat: true,
 				},
 				{
@@ -146,11 +146,11 @@ func DefaultLessons() []Lesson {
 			DurationMin: 8,
 			Steps: []LessonStep{
 				{
-					ID:           "normalize",
-					Title:        "Normalize the miss",
-					CoachScript:  "Acknowledge the miss without judgment. Explain that consistency is about return rate, not perfection.",
-					AskTrainee:   "What made the last few days hard?",
-					SuccessHints: []string{"shares a reason", "engages without self-attack"},
+					ID:            "normalize",
+					Title:         "Normalize the miss",
+					CoachScript:   "Acknowledge the miss without judgment. Explain that consistency is about return rate, not perfection.",
+					AskTrainee:    "What made the last few days hard?",
+					SuccessHints:  []string{"shares a reason", "engages without self-attack"},
 					AllowChitChat: true,
 				},
 				{

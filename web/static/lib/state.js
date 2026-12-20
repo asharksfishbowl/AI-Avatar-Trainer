@@ -1,0 +1,64 @@
+// @ts-check
+/** Shared app state: deployment config, organizations, and white-label branding. */
+import { api, h, initials, mount } from "./dom.js";
+
+export const app = {
+  /** @type {any} */
+  config: { ui: { theme: "blue", mode: "light" }, themes: [], brain: {}, avatar: {} },
+  /** @type {any[]} */
+  orgs: [],
+  /** @type {any} */
+  org: null,
+
+  /** Navigates, re-rendering even when the hash is unchanged. @param {string} hash */
+  go(hash) {
+    if (location.hash === hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    else location.hash = hash;
+  },
+
+  async refreshOrgs() {
+    this.orgs = (await api("/v1/orgs")).orgs || [];
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById("org-select"));
+    select.replaceChildren(
+      ...this.orgs.map((o) => h("option", { value: o.id }, o.name)),
+      h("option", { value: "__new" }, "+ New organization…"),
+    );
+    if (this.org) select.value = this.org.id;
+  },
+
+  /** @param {string} id */
+  async useOrg(id) {
+    if (this.org?.id === id) return this.org;
+    let org = this.orgs.find((o) => o.id === id);
+    if (!org) org = await api(`/v1/orgs/${encodeURIComponent(id)}`);
+    this.setOrg(org);
+    return org;
+  },
+
+  /** @param {any} org */
+  setOrg(org) {
+    this.org = org;
+    const i = this.orgs.findIndex((o) => o.id === org.id);
+    if (i >= 0) this.orgs[i] = org;
+    localStorage.setItem("org", org.id);
+    const select = /** @type {HTMLSelectElement} */ (document.getElementById("org-select"));
+    select.value = org.id;
+    this.applyBranding(org.branding);
+  },
+
+  /** Applies branding to the whole UI (also used for live preview). @param {any} b */
+  applyBranding(b) {
+    const root = document.documentElement;
+    root.dataset.theme = b?.theme || this.config.ui.theme || "blue";
+    root.dataset.mode = localStorage.getItem("mode") || b?.mode || this.config.ui.mode || "light";
+    if (b?.accent) root.style.setProperty("--accent", b.accent);
+    else root.style.removeProperty("--accent");
+    const name = b?.product_name || "Training Academy";
+    document.title = name;
+    mount(
+      /** @type {HTMLElement} */ (document.getElementById("brand")),
+      b?.logo_url ? h("img", { src: b.logo_url, alt: "" }) : h("span.brand-mark", null, initials(name).slice(0, 1)),
+      h("span", null, name),
+    );
+  },
+};

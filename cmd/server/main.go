@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/api"
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/brain"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/config"
+	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/learning"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/persona"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers"
 	"github.com/asharksfishbowl/AI-Avatar-Trainer/internal/providers/native"
@@ -33,7 +35,30 @@ func main() {
 	for _, p := range store.List() {
 		curricula.SeedIfMissing(p.ID)
 	}
-	srv := api.New(registry, store, curricula, trainees)
+	db, err := learning.Open(cfg.DataDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if !db.Persistent() {
+		log.Printf("DATA_DIR not set — courses and progress are kept in memory only")
+	}
+	ui := learning.NormalizeBranding(learning.Branding{Theme: cfg.UITheme, Mode: cfg.UIMode}, "Training Academy", "blue", "light")
+	if cfg.SeedDemo {
+		if err := learning.SeedDemo(db, ui.Theme, ui.Mode); err != nil {
+			log.Fatal(err)
+		}
+	}
+	var llm brain.LLM
+	if c := brain.NewClaude(cfg.AnthropicAPIKey, cfg.AnthropicAPIURL, cfg.LLMModel); c != nil {
+		llm = c
+	} else {
+		log.Printf("ANTHROPIC_API_KEY not set — using the offline rubric for grading and practice")
+	}
+	srv := api.New(registry, store, curricula, trainees, api.Options{
+		Learning: db,
+		Brain:    brain.New(llm),
+		UI:       api.UIConfig{Theme: ui.Theme, Mode: ui.Mode},
+	})
 
 	names := make([]string, 0, len(registry.Names()))
 	for _, n := range registry.Names() {
