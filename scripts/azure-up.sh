@@ -32,6 +32,17 @@ need() { command -v "$1" >/dev/null || { echo "missing: $1" >&2; exit 1; }; }
 need az
 need docker
 need openssl
+need python3
+
+# Current shells may not have picked up docker-group membership yet.
+if docker info >/dev/null 2>&1; then
+  docker_cmd() { docker "$@"; }
+elif sudo docker info >/dev/null 2>&1; then
+  docker_cmd() { sudo docker "$@"; }
+else
+  echo "Docker is not running or not reachable." >&2
+  exit 1
+fi
 
 if ! az account show >/dev/null 2>&1; then
   echo "Not signed in to Azure. Run: az login" >&2
@@ -44,6 +55,10 @@ echo "region:       $LOCATION"
 echo "resource grp: $RG"
 
 az group create --name "$RG" --location "$LOCATION" --output none
+az provider register --namespace Microsoft.App --output none
+az provider register --namespace Microsoft.ContainerRegistry --output none
+az provider register --namespace Microsoft.DBforPostgreSQL --output none
+az provider register --namespace Microsoft.OperationalInsights --output none
 
 # ACR names are global, 5-50 alphanumeric.
 ACR="${AZURE_ACR:-}"
@@ -62,9 +77,9 @@ IMAGE="${LOGIN_SERVER}/${IMAGE_NAME}:${IMAGE_TAG}"
 
 echo "building $IMAGE"
 az acr login --name "$ACR"
-docker build -t "$IMAGE" -t "${LOGIN_SERVER}/${IMAGE_NAME}:latest" .
-docker push "$IMAGE"
-docker push "${LOGIN_SERVER}/${IMAGE_NAME}:latest"
+docker_cmd build -t "$IMAGE" -t "${LOGIN_SERVER}/${IMAGE_NAME}:latest" .
+docker_cmd push "$IMAGE"
+docker_cmd push "${LOGIN_SERVER}/${IMAGE_NAME}:latest"
 
 PG_PASS="${POSTGRES_PASSWORD:-}"
 if [[ -z "$PG_PASS" ]]; then
@@ -93,11 +108,17 @@ if ! az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER"
     --output none
 fi
 
-az postgres flexible-server db create \
+if ! az postgres flexible-server db show \
   --resource-group "$RG" \
   --server-name "$PG_SERVER" \
-  --database-name "$PG_DB" \
-  --output none 2>/dev/null || true
+  --name "$PG_DB" >/dev/null 2>&1; then
+  echo "creating database $PG_DB"
+  az postgres flexible-server db create \
+    --resource-group "$RG" \
+    --server-name "$PG_SERVER" \
+    --name "$PG_DB" \
+    --output none
+fi
 
 PG_FQDN="$(az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" --query fullyQualifiedDomainName -o tsv)"
 # URL-encode the password for DATABASE_URL.
