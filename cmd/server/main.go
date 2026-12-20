@@ -65,6 +65,12 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	if cfg.SeedTestAccounts {
+		if err := learning.SeedTestAccounts(db, ui.Theme, ui.Mode); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("demo test accounts are enabled")
+	}
 	var llm brain.LLM
 	if c := brain.NewClaude(cfg.AnthropicAPIKey, cfg.AnthropicAPIURL, cfg.LLMModel); c != nil {
 		llm = c
@@ -72,9 +78,10 @@ func main() {
 		log.Printf("ANTHROPIC_API_KEY not set — using the offline rubric for grading and practice")
 	}
 	srv := api.New(registry, store, curricula, trainees, api.Options{
-		Learning: db,
-		Brain:    brain.New(llm),
-		UI:       api.UIConfig{Theme: ui.Theme, Mode: ui.Mode},
+		Learning:     db,
+		Brain:        brain.New(llm),
+		UI:           api.UIConfig{Theme: ui.Theme, Mode: ui.Mode},
+		DemoAccounts: cfg.SeedTestAccounts,
 	})
 
 	names := make([]string, 0, len(registry.Names()))

@@ -59,17 +59,21 @@ export async function renderCatalog(view) {
             "div.card.flat",
             null,
             h(
-              "table",
+              "div.table-scroll",
               null,
-              h("tr", null, h("th", null, "Course"), h("th", null, "Completed"), h("th", null, "Score"), h("th", null, "")),
-              done.map((/** @type {any} */ e) =>
-                h(
-                  "tr",
-                  null,
-                  h("td", null, e.course_title),
-                  h("td", null, fmtDate(e.completed_at)),
-                  h("td", null, `${e.score}%`),
-                  h("td", null, h("a", { href: `#/learn/${e.id}/certificate` }, "Certificate")),
+              h(
+                "table",
+                null,
+                h("tr", null, h("th", null, "Course"), h("th", null, "Completed"), h("th", null, "Score"), h("th", null, "")),
+                done.map((/** @type {any} */ e) =>
+                  h(
+                    "tr",
+                    null,
+                    h("td", null, e.course_title),
+                    h("td", null, fmtDate(e.completed_at)),
+                    h("td", null, `${e.score}%`),
+                    h("td", null, h("a", { href: `#/learn/${e.id}/certificate` }, "Certificate")),
+                  ),
                 ),
               ),
             ),
@@ -189,8 +193,8 @@ export async function renderCourse(view, courseId) {
     view,
     h("a.btn.ghost.sm", { href: `#/o/${course.org_id}` }, "← All courses"),
     h(
-      "div.grid.two",
-      { style: { marginTop: "14px", gridTemplateColumns: "1.4fr 1fr", alignItems: "start" } },
+      "div.grid.two.course-start",
+      { style: { marginTop: "14px", alignItems: "start" } },
       h(
         "div.stack",
         null,

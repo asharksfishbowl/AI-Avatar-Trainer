@@ -2,7 +2,7 @@
 <html lang="en" data-theme="blue" data-mode="light">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Training Academy</title>
     <link rel="stylesheet" href="/styles.css" />
     <script type="importmap">
@@ -23,8 +23,9 @@
       <div class="spacer"></div>
       <div class="org-switch">
         <select id="org-select" aria-label="Organization"></select>
-        <button class="btn sm ghost" id="mode-toggle" title="Toggle light/dark">◐</button>
+        <button class="btn sm ghost" id="mode-toggle" title="Toggle light/dark" aria-label="Toggle light or dark">◐</button>
         <div class="account" id="account"></div>
+        <button class="btn sm ghost nav-toggle hidden" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu">☰</button>
       </div>
     </header>
     <main id="view"></main>

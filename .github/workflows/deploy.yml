@@ -1,0 +1,47 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID || '2b5f747c-6663-47aa-99fe-8e8db9e8a7fe' }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || 'ed074572-4cd1-4a28-b9d2-cb12db7587d3' }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || '4de518a3-8122-477e-ac0f-29773fca0e32' }}
+
+      - name: Deploy Container App
+        env:
+          AZURE_RG: avatar-trainer
+          AZURE_APP: avatar-trainer
+          AZURE_TAG: ${{ github.sha }}
+        run: ./scripts/azure-deploy.sh
+
+      - name: Check health
+        run: |
+          url="$(az containerapp show --name avatar-trainer --resource-group avatar-trainer --query properties.configuration.ingress.fqdn -o tsv)"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "https://${url}/healthz"; then
+              echo
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "health check failed" >&2
+          exit 1

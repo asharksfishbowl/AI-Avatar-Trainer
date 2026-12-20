@@ -55,14 +55,18 @@ func (s *Server) registerLearning() {
 
 func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 	_, hasNuance := s.Registry.Get(providers.ProviderNuance)
-	writeJSON(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"ui":         s.UI,
 		"themes":     learning.Themes,
 		"brain":      map[string]any{"name": s.Brain.Name(), "llm": s.Brain.HasLLM()},
 		"avatar":     map[string]any{"nuance": hasNuance},
 		"persistent": s.Learning.Persistent(),
 		"storage":    s.Learning.Backend(),
-	})
+	}
+	if s.DemoAccounts {
+		out["demo"] = map[string]any{"accounts": learning.DemoAccounts()}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
