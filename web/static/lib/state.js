@@ -83,6 +83,14 @@ export const app = {
     root.dataset.mode = localStorage.getItem("mode") || b?.mode || this.config.ui.mode || "light";
     if (b?.accent) root.style.setProperty("--accent", b.accent);
     else root.style.removeProperty("--accent");
+    if (b?.background) root.style.setProperty("--bg", b.background);
+    else root.style.removeProperty("--bg");
+    if (b?.avatar_background) root.style.setProperty("--avatar-bg", b.avatar_background);
+    else root.style.removeProperty("--avatar-bg");
+    const image = safeImageURL(b?.avatar_background_url);
+    if (image) root.style.setProperty("--avatar-bg-image", `url("${cssURL(image)}")`);
+    else if (b?.avatar_background) root.style.setProperty("--avatar-bg-image", "none");
+    else root.style.removeProperty("--avatar-bg-image");
     const name = b?.product_name || "Training Academy";
     document.title = name;
     mount(
@@ -92,3 +100,16 @@ export const app = {
     );
   },
 };
+
+/** @param {any} raw */
+function safeImageURL(raw) {
+  const value = String(raw || "").trim();
+  if (!/^https?:\/\//i.test(value)) return "";
+  if (/["'\\()\s]/.test(value)) return "";
+  return value;
+}
+
+/** @param {string} value */
+function cssURL(value) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}

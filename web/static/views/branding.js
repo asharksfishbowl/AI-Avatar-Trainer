@@ -51,6 +51,10 @@ export function renderBranding(view) {
   });
   drawSwatches();
 
+  const pageBg = colorChoice(b, "background", (b.mode || "light") === "dark" ? "#0b1120" : "#f5f7fb", preview);
+  const avatarBg = colorChoice(b, "avatar_background", "#0b1120", preview);
+  const avatarImage = bind(b, "avatar_background_url", { onchange: preview, placeholder: "https://…/office.jpg" });
+
   const mode = h(
     "div.row",
     null,
@@ -125,6 +129,9 @@ export function renderBranding(view) {
         h("h2", null, "Colors"),
         h("div", null, h("div", { style: { fontWeight: 600, fontSize: "0.88rem", marginBottom: "8px" } }, "Theme"), swatches),
         h("div.row", null, accent, h("div.muted.small", null, "Custom accent color — overrides the theme.")),
+        h("div", null, h("div", { style: { fontWeight: 600, fontSize: "0.88rem", marginBottom: "8px" } }, "Page background"), pageBg, h("p.muted.small", null, "Optional. Default keeps the light or dark appearance.")),
+        h("div", null, h("div", { style: { fontWeight: 600, fontSize: "0.88rem", marginBottom: "8px" } }, "Player frame"), avatarBg),
+        field("Player background image", avatarImage, "Optional. Fills the lesson and live avatar frame, including the bars around a video. Dark colors keep the white captions readable."),
         h("div", null, h("div", { style: { fontWeight: 600, fontSize: "0.88rem", marginBottom: "8px" } }, "Default appearance"), mode),
         h("h3", { style: { marginTop: "10px" } }, "Preview"),
         h(
@@ -134,6 +141,7 @@ export function renderBranding(view) {
           h("strong", null, "The CALM method"),
           h("div.progress", null, h("div", { style: { width: "60%" } })),
           h("div.row", null, h("button.btn.primary.sm", { type: "button" }, "Continue →"), h("button.btn.sm", { type: "button" }, "💬 Ask the instructor")),
+          h("div.screen", { style: { marginTop: "8px" } }, h("div.presenter", null, h("div.face", null, "A"), h("div.small", null, "Player frame"))),
         ),
       ),
     ),
@@ -141,4 +149,27 @@ export function renderBranding(view) {
   return () => {
     if (app.org?.id === saved.id) app.applyBranding(app.org.branding);
   };
+}
+
+/**
+ * @param {any} branding
+ * @param {string} key
+ * @param {string} fallback
+ * @param {() => void} preview
+ */
+function colorChoice(branding, key, fallback, preview) {
+  const input = /** @type {HTMLInputElement} */ (h("input", { type: "color", value: branding[key] || fallback }));
+  input.addEventListener("input", () => {
+    branding[key] = input.value;
+    preview();
+  });
+  const clear = h("button.btn.sm", {
+    type: "button",
+    onclick: () => {
+      branding[key] = "";
+      input.value = fallback;
+      preview();
+    },
+  }, "Default");
+  return h("div.row", null, input, clear);
 }

@@ -55,7 +55,7 @@ make run   # in-memory data unless DATA_DIR is set
 |------|-------|
 | Take a course | **Courses** → pick a course → choose your workplace track |
 | Build or edit courses | **Course builder** (start from a template or blank) |
-| Brand it | **Branding**: name, logo, theme, custom accent color, light/dark |
+| Brand it | **Branding**: name, logo, theme, accent, page background, player frame background, light/dark |
 | See results | **Reports**: completions, scores, CSV export, per-learner audit trail |
 
 Tracks let one course serve several audiences; chapters can be limited to certain tracks (the starter course has different role-plays for police, law firms and corporate).

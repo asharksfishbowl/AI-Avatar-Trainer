@@ -256,12 +256,21 @@ tr.clickable:hover td { background: var(--surface-2); }
 
 .screen {
   position: relative; border-radius: var(--radius); overflow: hidden;
-  background:
-    radial-gradient(ellipse at 30% 0%, color-mix(in srgb, var(--accent) 45%, #0b1120) 0%, #0b1120 70%);
+  background-color: var(--avatar-bg, #0b1120);
+  background-image: var(--avatar-bg-image, radial-gradient(ellipse at 30% 0%, color-mix(in srgb, var(--accent) 45%, #0b1120) 0%, #0b1120 70%));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: #fff; aspect-ratio: 16 / 9; display: grid; place-items: center;
   box-shadow: var(--shadow);
 }
-.screen video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+.screen video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; max-width: none;
+  object-fit: contain; object-position: center center;
+  background: transparent;
+}
+.screen audio { display: none; }
 .screen .slide { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px; padding: 32px; align-items: center; }
 @media (max-width: 700px) { .screen { aspect-ratio: auto; min-height: 420px; } .screen .slide { grid-template-columns: 1fr; position: relative; } }
 .presenter { display: grid; place-items: center; gap: 12px; text-align: center; }
