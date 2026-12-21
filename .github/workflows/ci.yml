@@ -42,3 +42,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t avatar-trainer:ci .
+
+      - name: Issue agent launcher
+        run: bash scripts/launch-issue-agent_test.sh

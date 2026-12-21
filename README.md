@@ -38,6 +38,12 @@ The sign-in page lists them when that flag is on. Turn it off for a real install
 
 Or: `make docker-up` / `make docker-down` / `make docker-logs`. Course data lives in the Postgres volume; `docker compose down -v` erases it.
 
+## GitHub issues
+
+When a collaborator opens an issue, [`.github/workflows/issue-agent.yml`](.github/workflows/issue-agent.yml) reads the issue and starts a Cursor cloud agent. The agent works on a branch and opens a pull request when the issue asks for a code change. Add the `no-agent` label to skip an issue. Issues from people outside the repository are left for a maintainer, who can start the same workflow by hand with the issue number.
+
+The workflow needs a repository secret named `CURSOR_API_KEY`. Create the key in the Cursor dashboard under API Keys, and connect Cursor to this GitHub repository so the agent can clone it and open the pull request.
+
 ## Azure
 
 `az login`, then `./scripts/azure-up.sh` (or `make azure-up`). That creates Container Apps + PostgreSQL Flexible Server. Later deploys: `./scripts/azure-deploy.sh`. GitHub Actions runs tests on pull requests and deploys `main`. See [docs/AZURE.md](docs/AZURE.md).
