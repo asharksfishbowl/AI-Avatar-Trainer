@@ -43,7 +43,9 @@ Redeploy after a code change with `./scripts/azure-deploy.sh`. That rebuilds the
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs `go test ./...` (including Postgres) and builds the Docker image on every pull request and on `main`.
+`.github/workflows/ci.yml` runs `go test ./...` (including Postgres), checks the issue-agent launcher, and builds the Docker image on every pull request and on `main`.
+
+`.github/workflows/issue-agent.yml` starts a Cursor cloud agent when a collaborator opens an issue. It needs the `CURSOR_API_KEY` repository secret.
 
 `.github/workflows/deploy.yml` deploys `main` (and manual runs) to the existing Container App with Azure OIDC. The workflow uses the Entra app `avatar-trainer-github-ci`. Override the IDs with repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` if you recreate that app. Refresh the identity with `./scripts/azure-github-oidc.sh`.
 
