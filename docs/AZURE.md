@@ -45,7 +45,7 @@ Redeploy after a code change with `./scripts/azure-deploy.sh`. That rebuilds the
 
 `.github/workflows/ci.yml` runs `go test ./...` (including Postgres) and builds the Docker image on every pull request and on `main`.
 
-`.github/workflows/deploy.yml` deploys `main` (and manual runs) to the existing Container App with Azure OIDC. The workflow uses the Entra app `avatar-trainer-github-ci`. Override the IDs with repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` if you recreate that app. Refresh the identity with `./scripts/azure-github-oidc.sh`.
+`.github/workflows/deploy.yml` deploys `main` (and manual runs) to the existing Container App with Azure OIDC. The workflow uses the Entra app `avatar-trainer-github-ci`. GitHub issues an immutable subject for this repository, so the federated credential includes the owner and repository IDs. Override the IDs with repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` if you recreate that app. Refresh the identity with `./scripts/azure-github-oidc.sh`.
 
 ## Tear down
 
