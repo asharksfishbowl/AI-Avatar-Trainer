@@ -16,6 +16,8 @@
 *.md
 docs/
 LICENSE
+scripts/
+deploy/
 
 # Docker meta
 Dockerfile*

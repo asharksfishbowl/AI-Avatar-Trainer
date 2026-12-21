@@ -21,3 +21,6 @@ docker-down:
 
 docker-logs:
 	docker compose logs -f app
+
+azure-up:
+	./scripts/azure-up.sh
