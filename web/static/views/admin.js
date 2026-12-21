@@ -31,19 +31,23 @@ export async function renderAdmin(view) {
       { style: { marginBottom: "24px" } },
       courses.length
         ? h(
-            "table",
+            "div.table-scroll",
             null,
-            h("tr", null, h("th", null, "Course"), h("th", null, "Status"), h("th", null, "Chapters"), h("th", null, "Version"), h("th", null, "Updated"), h("th", null, "")),
-            courses.map((/** @type {any} */ c) =>
-              h(
-                "tr.clickable",
-                { onclick: () => app.go(`#/o/${org.id}/admin/c/${c.id}`) },
-                h("td", null, h("strong", null, c.title), c.subtitle ? h("div.muted.small", null, c.subtitle) : null),
-                h("td", null, h("span.pill", { class: c.status === "published" ? "ok" : "warn" }, c.status === "published" ? "Published" : "Draft")),
-                h("td", null, String(c.chapters.length)),
-                h("td", null, `v${c.version}`),
-                h("td", null, fmtDate(c.updated_at)),
-                h("td", null, h("span.btn.sm", null, "Edit")),
+            h(
+              "table",
+              null,
+              h("tr", null, h("th", null, "Course"), h("th", null, "Status"), h("th", null, "Chapters"), h("th", null, "Version"), h("th", null, "Updated"), h("th", null, "")),
+              courses.map((/** @type {any} */ c) =>
+                h(
+                  "tr.clickable",
+                  { onclick: () => app.go(`#/o/${org.id}/admin/c/${c.id}`) },
+                  h("td", null, h("strong", null, c.title), c.subtitle ? h("div.muted.small", null, c.subtitle) : null),
+                  h("td", null, h("span.pill", { class: c.status === "published" ? "ok" : "warn" }, c.status === "published" ? "Published" : "Draft")),
+                  h("td", null, String(c.chapters.length)),
+                  h("td", null, `v${c.version}`),
+                  h("td", null, fmtDate(c.updated_at)),
+                  h("td", null, h("span.btn.sm", null, "Edit")),
+                ),
               ),
             ),
           )

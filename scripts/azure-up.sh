@@ -147,17 +147,26 @@ ENV_ARGS=(
   "DATABASE_URL=secretref:database-url"
   "DATA_DIR=/data"
   "SEED_DEMO=${SEED_DEMO:-true}"
+  "SEED_TEST_ACCOUNTS=${SEED_TEST_ACCOUNTS:-true}"
   "UI_THEME=${UI_THEME:-blue}"
   "UI_MODE=${UI_MODE:-light}"
   "LLM_MODEL=${LLM_MODEL:-claude-haiku-5-5}"
 )
 
+existing_secret() {
+  az containerapp secret list --name "$APP" --resource-group "$RG" --query "[?name=='$1'].name" -o tsv 2>/dev/null || true
+}
+
 if [[ -n "${NUANCE_API_KEY:-}" ]]; then
   SECRET_ARGS+=("nuance-api-key=${NUANCE_API_KEY}")
+  ENV_ARGS+=("NUANCE_API_KEY=secretref:nuance-api-key")
+elif [[ -n "$(existing_secret nuance-api-key)" ]]; then
   ENV_ARGS+=("NUANCE_API_KEY=secretref:nuance-api-key")
 fi
 if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
   SECRET_ARGS+=("anthropic-api-key=${ANTHROPIC_API_KEY}")
+  ENV_ARGS+=("ANTHROPIC_API_KEY=secretref:anthropic-api-key")
+elif [[ -n "$(existing_secret anthropic-api-key)" ]]; then
   ENV_ARGS+=("ANTHROPIC_API_KEY=secretref:anthropic-api-key")
 fi
 if [[ -n "${BOOTSTRAP_ADMIN_EMAIL:-}" && -n "${BOOTSTRAP_ADMIN_PASSWORD:-}" ]]; then

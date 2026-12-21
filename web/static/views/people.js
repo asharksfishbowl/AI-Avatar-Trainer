@@ -89,7 +89,7 @@ export async function renderPeople(view) {
     const role = /** @type {HTMLSelectElement} */ (
       h(
         "select",
-        { disabled: self, onchange: () => update(u, { role: role.value }, `${u.name} is now ${roleLabel(role.value).toLowerCase()}`) },
+        { class: "role-select", disabled: self, onchange: () => update(u, { role: role.value }, `${u.name} is now ${roleLabel(role.value).toLowerCase()}`) },
         ROLES.map(([v]) => h("option", { value: v, selected: v === u.role }, roleLabel(v))),
       )
     );
@@ -189,9 +189,9 @@ export async function renderPeople(view) {
         "div.row.between",
         { style: { marginBottom: "10px" } },
         h("strong", null, `${users.length} ${users.length === 1 ? "person" : "people"}`),
-        h("input", { type: "search", placeholder: "Search name, email or ID", style: { maxWidth: "260px" }, oninput: (/** @type {any} */ e) => ((filter = e.target.value), draw()) }),
+        h("input", { type: "search", placeholder: "Search name, email or ID", class: "grow-field", oninput: (/** @type {any} */ e) => ((filter = e.target.value), draw()) }),
       ),
-      h("table", null, h("thead", null, h("tr", null, h("th", null, "Person"), h("th", null, "Role"), h("th", null, "Status"), h("th", null, "Last sign-in"), h("th", null, ""))), tbody),
+      h("div.table-scroll", null, h("table", null, h("thead", null, h("tr", null, h("th", null, "Person"), h("th", null, "Role"), h("th", null, "Status"), h("th", null, "Last sign-in"), h("th", null, ""))), tbody)),
     ),
   );
   draw();

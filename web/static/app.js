@@ -17,14 +17,25 @@ const nav = /** @type {HTMLElement} */ (document.getElementById("nav"));
 const account = /** @type {HTMLElement} */ (document.getElementById("account"));
 const orgSelect = /** @type {HTMLSelectElement} */ (document.getElementById("org-select"));
 const modeToggle = /** @type {HTMLButtonElement} */ (document.getElementById("mode-toggle"));
+const navToggle = /** @type {HTMLButtonElement} */ (document.getElementById("nav-toggle"));
 
 /** @type {any} */
 let cleanup = null;
 let needsSetup = false;
 
 /** @param {string} orgId @param {string} active */
+function setNavOpen(open) {
+  document.body.classList.toggle("nav-open", open);
+  navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  navToggle.textContent = open ? "✕" : "☰";
+}
+
 function setNav(orgId, active) {
-  if (!orgId || !app.me) return mount(nav);
+  setNavOpen(false);
+  const signedIn = !!(orgId && app.me);
+  navToggle.classList.toggle("hidden", !signedIn);
+  if (!signedIn) return mount(nav);
   const links = [
     ["catalog", `#/o/${orgId}`, "Courses", true],
     ["admin", `#/o/${orgId}/admin`, "Course builder", app.canAdmin],
@@ -34,7 +45,9 @@ function setNav(orgId, active) {
   ];
   mount(
     nav,
-    links.filter((l) => l[3]).map(([key, href, label]) => h("a", { href, class: key === active ? "is-active" : "" }, label)),
+    links.filter((l) => l[3]).map(([key, href, label]) =>
+      h("a", { href, class: key === active ? "is-active" : "", onclick: () => setNavOpen(false) }, label),
+    ),
   );
 }
 
@@ -207,6 +220,23 @@ modeToggle.addEventListener("click", () => {
   const next = document.documentElement.dataset.mode === "dark" ? "light" : "dark";
   localStorage.setItem("mode", next);
   document.documentElement.dataset.mode = next;
+});
+
+navToggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setNavOpen(!document.body.classList.contains("nav-open"));
+});
+document.addEventListener("click", (e) => {
+  if (!document.body.classList.contains("nav-open")) return;
+  const t = /** @type {Node} */ (e.target);
+  if (nav.contains(t) || navToggle.contains(t)) return;
+  setNavOpen(false);
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setNavOpen(false);
+});
+window.matchMedia("(min-width: 961px)").addEventListener("change", (e) => {
+  if (e.matches) setNavOpen(false);
 });
 
 window.addEventListener("hashchange", () => void route());

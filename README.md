@@ -13,9 +13,7 @@ Learners can **ask the instructor** at any time (answers come only from the cour
 
 ## Status
 
-Working end to end: multi-organization branding, course builder, learner player, grading, certificates, reports and CSV export. Data is stored in a JSON file on a Docker volume (Postgres is the planned next step).
-
-**There is no sign-in yet.** Admin pages (builder, branding, reports) are open to anyone who can reach the server, so keep it on a private network for now.
+Working end to end: sign-in and roles, multi-organization branding, course builder, learner player, grading, certificates, reports and CSV export. Compose and Azure store data in Postgres.
 
 ## Quick start (Docker)
 
@@ -27,13 +25,22 @@ docker compose up --build
 # → http://127.0.0.1:8080
 ```
 
-A **Demo Organization** with the *De-escalation and Difficult Conversations* course is created on first start. Use the organization menu in the header to create your own.
+A **Demo Organization** with the *De-escalation and Difficult Conversations* course is created on first start. Compose also seeds these test accounts (`SEED_TEST_ACCOUNTS=true`):
 
-Or: `make docker-up` / `make docker-down` / `make docker-logs`. Course data lives in the `appdata` volume; `docker compose down -v` erases it.
+| Role | Email | Password |
+|------|--------|----------|
+| Superadmin | `superadmin@demo.local` | `DemoSuperadmin1` |
+| Admin | `admin@demo.local` | `DemoAdmin1234` |
+| Manager | `manager@demo.local` | `DemoManager12` |
+| Learner | `learner@demo.local` | `DemoLearner12` |
+
+The sign-in page lists them when that flag is on. Turn it off for a real install.
+
+Or: `make docker-up` / `make docker-down` / `make docker-logs`. Course data lives in the Postgres volume; `docker compose down -v` erases it.
 
 ## Azure
 
-`az login`, then `./scripts/azure-up.sh` (or `make azure-up`). That creates Container Apps + PostgreSQL Flexible Server. See [docs/AZURE.md](docs/AZURE.md).
+`az login`, then `./scripts/azure-up.sh` (or `make azure-up`). That creates Container Apps + PostgreSQL Flexible Server. Later deploys: `./scripts/azure-deploy.sh`. GitHub Actions runs tests on pull requests and deploys `main`. See [docs/AZURE.md](docs/AZURE.md).
 
 ## Quick start (local Go)
 
@@ -48,7 +55,7 @@ make run   # in-memory data unless DATA_DIR is set
 |------|-------|
 | Take a course | **Courses** → pick a course → choose your workplace track |
 | Build or edit courses | **Course builder** (start from a template or blank) |
-| Brand it | **Branding**: name, logo, theme, custom accent color, light/dark |
+| Brand it | **Branding**: name, logo, theme, accent, page background, player frame background, light/dark |
 | See results | **Reports**: completions, scores, CSV export, per-learner audit trail |
 
 Tracks let one course serve several audiences; chapters can be limited to certain tracks (the starter course has different role-plays for police, law firms and corporate).
@@ -67,7 +74,7 @@ Nuance limits to know about: one live conversation at a time until $10 has been 
 
 ## Configuration
 
-See [.env.example](.env.example). Key settings: `UI_THEME` (default `blue`), `UI_MODE`, `DATA_DIR`, `SEED_DEMO`, `NUANCE_API_KEY`, `ANTHROPIC_API_KEY`, `LLM_MODEL`.
+See [.env.example](.env.example). Key settings: `UI_THEME` (default `blue`), `UI_MODE`, `DATA_DIR`, `DATABASE_URL`, `SEED_DEMO`, `SEED_TEST_ACCOUNTS`, `NUANCE_API_KEY`, `ANTHROPIC_API_KEY`, `LLM_MODEL`.
 
 ## API
 

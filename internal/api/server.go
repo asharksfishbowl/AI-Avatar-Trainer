@@ -15,14 +15,15 @@ import (
 
 // Server is the HTTP surface for the avatar trainer control plane.
 type Server struct {
-	Registry  *providers.Registry
-	Personas  *persona.Store
-	Curricula *training.Store
-	Trainees  *training.TraineeStore
-	Learning  *learning.DB
-	Brain     *brain.Brain
-	UI        UIConfig
-	Mux       *http.ServeMux
+	Registry     *providers.Registry
+	Personas     *persona.Store
+	Curricula    *training.Store
+	Trainees     *training.TraineeStore
+	Learning     *learning.DB
+	Brain        *brain.Brain
+	UI           UIConfig
+	DemoAccounts bool
+	Mux          *http.ServeMux
 
 	setupMu sync.Mutex
 	logins  *limiter
@@ -30,23 +31,25 @@ type Server struct {
 
 // Options holds the course platform dependencies.
 type Options struct {
-	Learning *learning.DB
-	Brain    *brain.Brain
-	UI       UIConfig
+	Learning     *learning.DB
+	Brain        *brain.Brain
+	UI           UIConfig
+	DemoAccounts bool
 }
 
 // New wires routes. registry may expose both nuance and native backends.
 func New(registry *providers.Registry, personas *persona.Store, curricula *training.Store, trainees *training.TraineeStore, opts Options) *Server {
 	s := &Server{
-		Registry:  registry,
-		Personas:  personas,
-		Curricula: curricula,
-		Trainees:  trainees,
-		Learning:  opts.Learning,
-		Brain:     opts.Brain,
-		UI:        opts.UI,
-		Mux:       http.NewServeMux(),
-		logins:    &limiter{failures: map[string][]time.Time{}},
+		Registry:     registry,
+		Personas:     personas,
+		Curricula:    curricula,
+		Trainees:     trainees,
+		Learning:     opts.Learning,
+		Brain:        opts.Brain,
+		UI:           opts.UI,
+		DemoAccounts: opts.DemoAccounts,
+		Mux:          http.NewServeMux(),
+		logins:       &limiter{failures: map[string][]time.Time{}},
 	}
 	s.registerAuth()
 	s.registerLearning()

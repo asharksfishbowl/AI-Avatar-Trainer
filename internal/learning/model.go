@@ -40,13 +40,16 @@ type Org struct {
 
 // Branding drives the white-label theme of the learner and admin UI.
 type Branding struct {
-	ProductName       string `json:"product_name"`       // e.g. "Metro PD Academy"
-	LogoURL           string `json:"logo_url,omitempty"` // shown in the header and on certificates
-	Theme             string `json:"theme"`              // preset: blue | navy | teal | emerald | crimson | violet | amber | slate
-	Accent            string `json:"accent,omitempty"`   // optional #rrggbb override of the preset accent
-	Mode              string `json:"mode"`               // light | dark
-	CertificateSigner string `json:"certificate_signer"` // name/title printed on certificates
-	SupportEmail      string `json:"support_email,omitempty"`
+	ProductName         string `json:"product_name"`                    // e.g. "Metro PD Academy"
+	LogoURL             string `json:"logo_url,omitempty"`              // shown in the header and on certificates
+	Theme               string `json:"theme"`                           // preset: blue | navy | teal | emerald | crimson | violet | amber | slate
+	Accent              string `json:"accent,omitempty"`                // optional #rrggbb override of the preset accent
+	Background          string `json:"background,omitempty"`            // optional #rrggbb page background
+	AvatarBackground    string `json:"avatar_background,omitempty"`     // optional #rrggbb player frame background
+	AvatarBackgroundURL string `json:"avatar_background_url,omitempty"` // optional image behind the player frame
+	Mode                string `json:"mode"`                            // light | dark
+	CertificateSigner   string `json:"certificate_signer"`              // name/title printed on certificates
+	SupportEmail        string `json:"support_email,omitempty"`
 }
 
 // Course is a self-paced class made of chapters.
@@ -405,7 +408,28 @@ func NormalizeBranding(b Branding, fallbackName, defaultTheme, defaultMode strin
 	if b.Accent != "" && !hexColorRe.MatchString(b.Accent) {
 		b.Accent = ""
 	}
+	if b.Background != "" && !hexColorRe.MatchString(b.Background) {
+		b.Background = ""
+	}
+	if b.AvatarBackground != "" && !hexColorRe.MatchString(b.AvatarBackground) {
+		b.AvatarBackground = ""
+	}
+	b.AvatarBackgroundURL = safeHTTPURL(b.AvatarBackgroundURL)
 	return b
+}
+
+func safeHTTPURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if !(strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")) {
+		return ""
+	}
+	if strings.ContainsAny(raw, " \t\r\n\"'\\()") {
+		return ""
+	}
+	return raw
 }
 
 var hexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

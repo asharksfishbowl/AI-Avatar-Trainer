@@ -28,7 +28,24 @@ az login
 
 The script prints the `https://….azurecontainerapps.io` URL. If you did not set `BOOTSTRAP_ADMIN_*`, the first visitor creates the platform administrator.
 
-Redeploy after a code change by running the same script again. Set `POSTGRES_PASSWORD` on later runs so the existing database password is reused.
+By default `SEED_TEST_ACCOUNTS=true`, so these logins are created if they do not already exist:
+
+| Role | Email | Password |
+|------|--------|----------|
+| Superadmin | `superadmin@demo.local` | `DemoSuperadmin1` |
+| Admin | `admin@demo.local` | `DemoAdmin1234` |
+| Manager | `manager@demo.local` | `DemoManager12` |
+| Learner | `learner@demo.local` | `DemoLearner12` |
+
+Set `SEED_TEST_ACCOUNTS=false` on a real production install. Existing accounts are not deleted when the flag is turned off.
+
+Redeploy after a code change with `./scripts/azure-deploy.sh`. That rebuilds the image and updates the Container App without recreating Postgres or rotating secrets. `./scripts/azure-up.sh` still works for a full stand-up; set `POSTGRES_PASSWORD` on later runs so the existing database password is reused.
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` runs `go test ./...` (including Postgres) and builds the Docker image on every pull request and on `main`.
+
+`.github/workflows/deploy.yml` deploys `main` (and manual runs) to the existing Container App with Azure OIDC. The workflow uses the Entra app `avatar-trainer-github-ci`. Override the IDs with repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` if you recreate that app. Refresh the identity with `./scripts/azure-github-oidc.sh`.
 
 ## Tear down
 

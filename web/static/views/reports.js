@@ -66,19 +66,23 @@ export async function renderReports(view) {
       { style: { marginBottom: "22px" } },
       h("h2", null, "By course"),
       h(
-        "table",
+        "div.table-scroll",
         null,
-        h("tr", null, h("th", null, "Course"), h("th", null, "Status"), h("th", null, "Enrolled"), h("th", null, "Completed"), h("th", null, "Avg. score"), h("th", null, "Credit")),
-        (rep.courses || []).map((/** @type {any} */ c) =>
-          h(
-            "tr",
-            null,
-            h("td", null, c.title),
-            h("td", null, h("span.pill", { class: c.status === "published" ? "ok" : "warn" }, c.status)),
-            h("td", null, String(c.enrolled)),
-            h("td", null, String(c.completed)),
-            h("td", null, c.completed ? `${c.average_score}%` : "—"),
-            h("td", null, c.credit_hours ? `${c.credit_hours} ${c.credit_type || ""}` : "—"),
+        h(
+          "table",
+          null,
+          h("tr", null, h("th", null, "Course"), h("th", null, "Status"), h("th", null, "Enrolled"), h("th", null, "Completed"), h("th", null, "Avg. score"), h("th", null, "Credit")),
+          (rep.courses || []).map((/** @type {any} */ c) =>
+            h(
+              "tr",
+              null,
+              h("td", null, c.title),
+              h("td", null, h("span.pill", { class: c.status === "published" ? "ok" : "warn" }, c.status)),
+              h("td", null, String(c.enrolled)),
+              h("td", null, String(c.completed)),
+              h("td", null, c.completed ? `${c.average_score}%` : "—"),
+              h("td", null, c.credit_hours ? `${c.credit_hours} ${c.credit_type || ""}` : "—"),
+            ),
           ),
         ),
       ),
@@ -95,18 +99,22 @@ export async function renderReports(view) {
           null,
           h(
             "select",
-            { style: { width: "auto" }, onchange: (/** @type {any} */ e) => ((courseFilter = e.target.value), draw()) },
+            { class: "grow-field", onchange: (/** @type {any} */ e) => ((courseFilter = e.target.value), draw()) },
             h("option", { value: "" }, "All courses"),
             (rep.courses || []).map((/** @type {any} */ c) => h("option", { value: c.course_id }, c.title)),
           ),
-          h("input", { placeholder: "Search name, email or ID", style: { width: "240px" }, oninput: (/** @type {any} */ e) => ((filter = e.target.value), draw()) }),
+          h("input", { placeholder: "Search name, email or ID", class: "grow-field", oninput: (/** @type {any} */ e) => ((filter = e.target.value), draw()) }),
         ),
       ),
       h(
-        "table",
+        "div.table-scroll",
         null,
-        h("thead", null, h("tr", null, h("th", null, "Learner"), h("th", null, "Course"), h("th", null, "Progress"), h("th", null, "Score"), h("th", null, "Started"), h("th", null, "Completed"))),
-        tbody,
+        h(
+          "table",
+          null,
+          h("thead", null, h("tr", null, h("th", null, "Learner"), h("th", null, "Course"), h("th", null, "Progress"), h("th", null, "Score"), h("th", null, "Started"), h("th", null, "Completed"))),
+          tbody,
+        ),
       ),
     ),
   );
@@ -167,15 +175,19 @@ async function showEnrollment(id) {
       : h("p.muted", null, "No graded attempts yet."),
     h("h3", { style: { marginTop: "16px" } }, "Audit trail"),
     h(
-      "table",
+      "div.table-scroll",
       null,
-      (e.events || []).map((/** @type {any} */ ev) =>
-        h(
-          "tr",
-          null,
-          h("td.small", { style: { whiteSpace: "nowrap" } }, new Date(ev.at).toLocaleString()),
-          h("td.small", null, ev.type.replace(/_/g, " ")),
-          h("td.small", null, ev.chapter_id ? `${title(ev.chapter_id)} ` : "", ev.detail || ""),
+      h(
+        "table",
+        null,
+        (e.events || []).map((/** @type {any} */ ev) =>
+          h(
+            "tr",
+            null,
+            h("td.small", { style: { whiteSpace: "nowrap" } }, new Date(ev.at).toLocaleString()),
+            h("td.small", null, ev.type.replace(/_/g, " ")),
+            h("td.small", null, ev.chapter_id ? `${title(ev.chapter_id)} ` : "", ev.detail || ""),
+          ),
         ),
       ),
     ),

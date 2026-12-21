@@ -24,3 +24,6 @@ docker-logs:
 
 azure-up:
 	./scripts/azure-up.sh
+
+azure-deploy:
+	./scripts/azure-deploy.sh

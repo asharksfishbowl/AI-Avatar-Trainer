@@ -54,6 +54,7 @@ async function signedIn() {
 export function renderLogin(view) {
   const email = input({ type: "email", autocomplete: "username", autofocus: true });
   const password = input({ type: "password", autocomplete: "current-password" });
+  const accounts = app.config?.demo?.accounts || [];
   mount(
     view,
     authCard(
@@ -65,6 +66,27 @@ export function renderLogin(view) {
         await api("/v1/auth/login", { method: "POST", body: { email: email.value.trim(), password: password.value } });
         await signedIn();
       },
+      accounts.length
+        ? h(
+            "div.demo-accounts",
+            null,
+            h("p.muted.small", null, "Test accounts — tap one to fill the form."),
+            accounts.map((/** @type {any} */ a) =>
+              h(
+                "button.btn.sm",
+                {
+                  type: "button",
+                  onclick: () => {
+                    email.value = a.email;
+                    password.value = a.password;
+                    email.focus();
+                  },
+                },
+                `${a.role}: ${a.email}`,
+              ),
+            ),
+          )
+        : null,
       h("p.muted.small", null, "Forgot your password? Ask your training administrator for a new sign-in link."),
     ),
   );

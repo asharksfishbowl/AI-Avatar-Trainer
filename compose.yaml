@@ -25,6 +25,7 @@ services:
       METAHUMAN_LIVELINK_PORT: ${METAHUMAN_LIVELINK_PORT:-11111}
       DATA_DIR: /data
       SEED_DEMO: ${SEED_DEMO:-true}
+      SEED_TEST_ACCOUNTS: ${SEED_TEST_ACCOUNTS:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_API_URL: ${ANTHROPIC_API_URL:-https://api.anthropic.com}
       LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}

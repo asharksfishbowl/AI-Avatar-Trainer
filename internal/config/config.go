@@ -33,6 +33,8 @@ type Config struct {
 	DatabaseURL string
 	// SeedDemo creates the demo organization and course on first start.
 	SeedDemo bool
+	// SeedTestAccounts creates one public demo login per role.
+	SeedTestAccounts bool
 	// Bootstrap admin, created only when there are no accounts yet.
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
@@ -67,6 +69,7 @@ func Load() (Config, error) {
 		DataDir:                os.Getenv("DATA_DIR"),
 		DatabaseURL:            strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		SeedDemo:               getenv("SEED_DEMO", "true") != "false",
+		SeedTestAccounts:       getenv("SEED_TEST_ACCOUNTS", "false") == "true",
 		BootstrapAdminEmail:    strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_EMAIL")),
 		BootstrapAdminPassword: os.Getenv("BOOTSTRAP_ADMIN_PASSWORD"),
 		AnthropicAPIKey:        strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
