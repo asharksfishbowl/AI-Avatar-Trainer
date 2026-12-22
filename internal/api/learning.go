@@ -24,6 +24,7 @@ const lessonFinishedTool = "lesson_finished"
 func (s *Server) registerLearning() {
 	m := s.Mux
 	m.HandleFunc("GET /v1/config", s.handleConfig)
+	m.HandleFunc("GET /v1/live-connection", s.handleLiveConnection)
 	m.HandleFunc("GET /v1/templates", s.handleTemplates)
 
 	m.HandleFunc("GET /v1/orgs", s.handleListOrgs)
