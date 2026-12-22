@@ -4,6 +4,9 @@
 export const REGION_UNAVAILABLE =
   "Live video isn't available in your region. Practice mode and Ask the instructor work everywhere — use those instead.";
 
+export const LIVE_UNREACHABLE =
+  "Live video couldn't connect from this network. Practice mode still works — use voice or text instead.";
+
 /**
  * Nuance refuses conversations from browsers in regions it isn't offered in:
  * 403 with code "legal_blocked" and reason "region". Its developer terms forbid
@@ -23,5 +26,7 @@ export function friendlyLiveError(err) {
   if (/** @type {any} */ (err)?.status === 409 || /409|concurren|busy|limit/i.test(msg))
     return "The live avatar is busy with another learner right now. Use voice/text practice instead, or try again in a minute.";
   if (/permission|NotAllowed|microphone/i.test(msg)) return "Microphone access is needed to talk with the avatar.";
+  // Chrome reports a dropped or blocked request as "Failed to fetch". Safari says "Load failed".
+  if (/failed to fetch|load failed|networkerror|network error/i.test(msg)) return LIVE_UNREACHABLE;
   return msg;
 }
