@@ -80,7 +80,7 @@ export function toast(msg, tone = "ok") {
   el.textContent = msg;
   el.className = `toast show ${tone === "bad" ? "bad" : ""}`;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (el.className = "toast"), tone === "bad" ? 5200 : 2600);
+  toastTimer = window.setTimeout(() => (el.className = "toast"), tone === "bad" ? 10000 : 2600);
 }
 
 /** @param {unknown} err */

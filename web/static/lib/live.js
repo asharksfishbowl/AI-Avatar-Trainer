@@ -1,7 +1,7 @@
 // @ts-check
 /** Live video avatar (Nuance Live) for the instructor and role-play characters. */
 import { api } from "./dom.js";
-import { friendlyLiveError, isRegionBlocked } from "./live-errors.js";
+import { friendlyLiveError, isRegionBlocked, regionUnavailableMessage } from "./live-errors.js";
 
 const REGION_KEY = "live-region-blocked";
 
@@ -28,12 +28,17 @@ export function liveAvailable() {
 }
 
 /** @param {unknown} err */
-function failed(err) {
+async function failed(err) {
   if (isRegionBlocked(err)) {
     try {
       sessionStorage.setItem(REGION_KEY, "1");
     } catch {
       /* storage disabled */
+    }
+    try {
+      return regionUnavailableMessage(await api("/v1/live-connection"));
+    } catch {
+      return regionUnavailableMessage(null);
     }
   }
   return friendlyLiveError(err);
@@ -107,7 +112,7 @@ export class LiveSession {
       firstToken = await mint();
       create = await sdk();
     } catch (err) {
-      const msg = failed(err);
+      const msg = await failed(err);
       this.finish(msg);
       throw new Error(msg);
     }
@@ -186,7 +191,7 @@ export class LiveSession {
     try {
       await this.conv.connect();
     } catch (err) {
-      const msg = failed(err);
+      const msg = await failed(err);
       this.finish(msg);
       throw new Error(msg);
     }

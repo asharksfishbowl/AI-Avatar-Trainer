@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LIVE_UNREACHABLE, REGION_UNAVAILABLE, friendlyLiveError, isRegionBlocked } from "../static/lib/live-errors.js";
+import { LIVE_UNREACHABLE, REGION_UNAVAILABLE, friendlyLiveError, isRegionBlocked, regionUnavailableMessage } from "../static/lib/live-errors.js";
 
 /** Shaped like @nuancelabs/js-sdk's ApiError. */
 function apiError(status, detail, body) {
@@ -36,4 +36,33 @@ test("friendly messages replace raw Nuance errors", () => {
     LIVE_UNREACHABLE,
   );
   assert.equal(friendlyLiveError(new Error("something else")), "something else");
+});
+
+test("region refusal names the connection's region and a detected VPN", () => {
+  const blocked = regionUnavailableMessage({
+    region: "Illinois",
+    region_code: "IL",
+    country_code: "US",
+    mobile: true,
+    vpn: true,
+  });
+  assert.match(blocked, /appears to be in Illinois/);
+  assert.match(blocked, /Mobile networks/);
+  assert.match(blocked, /isn't offered in Illinois/);
+  assert.match(blocked, /VPN or proxy appears to be on/);
+  assert.match(blocked, /Turn it off/);
+  assert.doesNotMatch(blocked, /change region/i);
+
+  const allowedLookup = regionUnavailableMessage({
+    region: "Nebraska",
+    region_code: "NE",
+    country_code: "US",
+    mobile: true,
+    vpn: false,
+  });
+  assert.match(allowedLookup, /appears to be in Nebraska/);
+  assert.match(allowedLookup, /still refused/);
+  assert.match(allowedLookup, /If a VPN is on, turn it off/);
+
+  assert.equal(regionUnavailableMessage(null), REGION_UNAVAILABLE);
 });
