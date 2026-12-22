@@ -3,7 +3,7 @@
 import { api, errMsg, h, initials, KIND_LABEL, mount, toast, visibleChapters } from "../lib/dom.js";
 import { app } from "../lib/state.js";
 import { canDictate, canSpeak, dictation, hush, narrate, say, splitSentences } from "../lib/speech.js";
-import { LiveSession, endActive } from "../lib/live.js";
+import { LiveSession, endActive, liveAvailable } from "../lib/live.js";
 
 const done = (/** @type {any} */ p) => p && (p.status === "completed" || p.status === "passed");
 
@@ -13,7 +13,7 @@ export async function renderPlayer(view, data) {
   const course = data.course;
   const chapters = visibleChapters(course, enr.track);
   const ins = course.instructor || {};
-  const hasLive = !!app.config.avatar?.nuance;
+  const hasLive = () => !!app.config.avatar?.nuance && liveAvailable();
   let currentId = enr.status === "completed" ? "__complete" : enr.current_chapter_id || chapters[0]?.id;
 
   /** Teardown hooks for the current chapter (narration, practice speech, role-play live session). */
@@ -127,7 +127,7 @@ export async function renderPlayer(view, data) {
       h(
         "div.row",
         null,
-        hasLive ? instructorToggle() : null,
+        hasLive() ? instructorToggle() : null,
         h("button.btn", { onclick: () => drawer.open() }, "💬 Ask the instructor"),
       ),
     );
@@ -536,12 +536,12 @@ export async function renderPlayer(view, data) {
         "div.row",
         null,
         h("button.btn.primary.big", { onclick: () => startPractice() }, "💬 Start practice (voice or text)"),
-        hasLive ? h("button.btn.big", { onclick: () => void startLive() }, "🎥 Live video role-play") : null,
+        hasLive() ? h("button.btn.big", { onclick: () => void startLive() }, "🎥 Live video role-play") : null,
       ),
       h(
         "div.muted.small",
         null,
-        hasLive
+        hasLive()
           ? "Live video uses a talking avatar and your microphone. Practice mode works everywhere; your instructor plays the character in text and voice."
           : "The character responds in text and voice. You can type or use your microphone.",
       ),
@@ -700,7 +700,8 @@ export async function renderPlayer(view, data) {
         await session.start();
       } catch (err) {
         toast(errMsg(err), "bad");
-        mount(body, brief);
+        if (hasLive()) mount(body, brief);
+        else void openChapter(ch.id);
       }
     }
 
