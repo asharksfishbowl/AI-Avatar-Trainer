@@ -35,6 +35,11 @@ jobs:
           cache: true
       - name: Test
         run: go test ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Web tests
+        run: node --test "web/test/*.test.js"
 
   image:
     runs-on: ubuntu-latest

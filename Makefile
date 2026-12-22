@@ -8,6 +8,7 @@ tidy:
 
 test:
 	go test ./...
+	node --test "web/test/*.test.js"
 
 build:
 	mkdir -p bin

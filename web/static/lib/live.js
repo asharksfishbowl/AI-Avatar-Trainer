@@ -1,6 +1,9 @@
 // @ts-check
 /** Live video avatar (Nuance Live) for the instructor and role-play characters. */
 import { api } from "./dom.js";
+import { friendlyLiveError, isRegionBlocked } from "./live-errors.js";
+
+const REGION_KEY = "live-region-blocked";
 
 /** @type {any} */
 let createConversation = null;
@@ -13,6 +16,27 @@ async function sdk() {
     createConversation = mod.createNuanceConversation;
   }
   return createConversation;
+}
+
+/** False once Nuance has refused this browser's region; it stays off for the rest of the tab's visit. */
+export function liveAvailable() {
+  try {
+    return sessionStorage.getItem(REGION_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+/** @param {unknown} err */
+function failed(err) {
+  if (isRegionBlocked(err)) {
+    try {
+      sessionStorage.setItem(REGION_KEY, "1");
+    } catch {
+      /* storage disabled */
+    }
+  }
+  return friendlyLiveError(err);
 }
 
 /** Ends whatever live session is running (only one is allowed at a time). */
@@ -83,9 +107,9 @@ export class LiveSession {
       firstToken = await mint();
       create = await sdk();
     } catch (err) {
-      const msg = String(/** @type {any} */ (err)?.message || err);
+      const msg = failed(err);
       this.finish(msg);
-      throw new Error(friendly(msg));
+      throw new Error(msg);
     }
     this.conv = create({
       mediaDevices: { cameraEnabled: false },
@@ -162,9 +186,9 @@ export class LiveSession {
     try {
       await this.conv.connect();
     } catch (err) {
-      const msg = String(/** @type {any} */ (err)?.message || err);
+      const msg = failed(err);
       this.finish(msg);
-      throw new Error(friendly(msg));
+      throw new Error(msg);
     }
   }
 
@@ -207,12 +231,4 @@ export class LiveSession {
       /* already gone */
     }
   }
-}
-
-/** @param {string} msg */
-function friendly(msg) {
-  if (/409|concurren|busy|limit/i.test(msg))
-    return "The live avatar is busy with another learner right now. Use voice/text practice instead, or try again in a minute.";
-  if (/permission|NotAllowed|microphone/i.test(msg)) return "Microphone access is needed to talk with the avatar.";
-  return msg;
 }

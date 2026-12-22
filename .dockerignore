@@ -46,6 +46,7 @@ data/
 *.sqlite
 node_modules/
 web/dist/
+web/test/
 
 # OS
 .DS_Store
