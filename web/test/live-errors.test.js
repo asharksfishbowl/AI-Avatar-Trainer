@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { REGION_UNAVAILABLE, friendlyLiveError, isRegionBlocked } from "../static/lib/live-errors.js";
+import { LIVE_UNREACHABLE, REGION_UNAVAILABLE, friendlyLiveError, isRegionBlocked } from "../static/lib/live-errors.js";
 
 /** Shaped like @nuancelabs/js-sdk's ApiError. */
 function apiError(status, detail, body) {
@@ -28,5 +28,12 @@ test("friendly messages replace raw Nuance errors", () => {
   assert.equal(friendlyLiveError(new Error("blocked: region")), REGION_UNAVAILABLE);
   assert.match(friendlyLiveError(apiError(409, "conflict")), /busy/);
   assert.match(friendlyLiveError(new Error("NotAllowedError")), /Microphone access/);
+  assert.equal(friendlyLiveError(new Error("Failed to fetch")), LIVE_UNREACHABLE);
+  assert.equal(friendlyLiveError(new TypeError("Failed to fetch")), LIVE_UNREACHABLE);
+  assert.equal(friendlyLiveError(new Error("Load failed")), LIVE_UNREACHABLE);
+  assert.equal(
+    friendlyLiveError(new Error("Failed to fetch dynamically imported module: https://esm.sh/@nuancelabs/js-sdk@0.44.0")),
+    LIVE_UNREACHABLE,
+  );
   assert.equal(friendlyLiveError(new Error("something else")), "something else");
 });
